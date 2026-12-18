@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:views="clr-namespace:RefineUI.Views"
+    xmlns:h="clr-namespace:RefineUI.Helpers"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
@@ -14,7 +15,7 @@
     ExtendsContentIntoTitleBar="True"
     WindowBackdropType="Mica">
 
-    <Grid>
+    <Grid h:Motion.EntranceOnLoaded="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -44,6 +45,8 @@
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                 BorderThickness="1"
+                h:Motion.RevealOnVisible="True"
+                h:Motion.SlideDistance="-8"
                 Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <ui:Button DockPanel.Dock="Right"
@@ -71,8 +74,10 @@
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
+                h:Motion.RevealOnVisible="True"
+                h:Motion.SlideDistance="-8"
                 Visibility="{Binding ShowSetupBanner, Converter={StaticResource BoolToVis}}">
-            <Grid>
+            <Grid h:Motion.EntranceOnLoaded="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -113,7 +118,7 @@
                         <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="20" />
                     </RadioButton>
 
-                    <Grid>
+                    <Grid h:Motion.EntranceOnLoaded="True">
                         <RadioButton Style="{StaticResource NavRailButtonStyle}"
                                      GroupName="Nav"
                                      ToolTip="Queue"
@@ -155,10 +160,14 @@
 
             <!-- Content host -->
             <Grid Grid.Column="1" Margin="8,4,20,16">
-                <views:DownloadView Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Download}" />
-                <views:QueueView    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Queue}" />
-                <views:HistoryView  Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=History}" />
-                <views:SettingsView Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Settings}" />
+                <views:DownloadView h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
+                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Download}" />
+                <views:QueueView    h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
+                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Queue}" />
+                <views:HistoryView  h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
+                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=History}" />
+                <views:SettingsView h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
+                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Settings}" />
 
                 <!-- Subtle transient toast pill -->
                 <Border HorizontalAlignment="Center"
@@ -170,6 +179,8 @@
                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         IsHitTestVisible="False"
+                        h:Motion.RevealOnVisible="True"
+                        h:Motion.SlideDistance="-8"
                         Visibility="{Binding ToastMessage, Converter={StaticResource NonEmptyToVis}}">
                     <TextBlock Text="{Binding ToastMessage}"
                                FontSize="12"

@@ -2,25 +2,48 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-    <Platforms>AnyCPU;x64</Platforms>
-    <ApplicationIcon>RefineIco.ico</ApplicationIcon>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>Refine</AssemblyName>
+    <RootNamespace>RefineUI</RootNamespace>
+    <ApplicationIcon>Assets\Refine.ico</ApplicationIcon>
+    <StartupObject>RefineUI.Program</StartupObject>
   </PropertyGroup>
+
+  <!-- Keep implicit usings clean so WinForms types never shadow WPF types. -->
   <ItemGroup>
-    <Content Include="RefineIco.ico" />
+    <Using Include="System.IO" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
+
+  <!-- Velopack requires App.xaml as Page so Program.Main runs before WPF initializes. -->
   <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Refine.png" />
+    <Content Include="Assets\Refine.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Velopack" Version="0.0.1298" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
-    <PackageReference Include="YoutubeExplode" Version="6.6.0" />
   </ItemGroup>
-  <Target Name="CopyCoreWorker" AfterTargets="Build">
-    <Message Text="SolutionDir = $(SolutionDir)" Importance="high" />
-    <Message Text="OutputPath  = $(OutputPath)" Importance="high" />
-    <Message Text="Source      = $(SolutionDir)RefineCore\x64\Debug\RefineCore.exe" Importance="high" />
-    <Copy SourceFiles="$(SolutionDir)x64\Debug\RefineCore.exe" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="false" ContinueOnError="true" />
-    <Message Text="Copy done" Importance="high" />
-  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Refine.Core\Refine.Core.csproj" />
+  </ItemGroup>
 </Project>

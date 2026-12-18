@@ -83,6 +83,16 @@
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
+                        <ComboBox DockPanel.Dock="Right" Width="250"
+                                  ItemsSource="{Binding EncoderOptions}"
+                                  SelectedItem="{Binding DefaultEncoder, Mode=TwoWay}" />
+                        <TextBlock Text="Default video encoder" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </DockPanel>
+                    <ui:ToggleSwitch Content="Prefer GPU encoding when re-encoding"
+                                     IsChecked="{Binding PreferGpuEncoding, Mode=TwoWay}"
+                                     Margin="0,0,0,12" />
+                    <DockPanel Margin="0,0,0,12">
                         <ComboBox DockPanel.Dock="Right" Width="140"
                                   ItemsSource="{Binding ThemeOptions}"
                                   SelectedItem="{Binding SelectedTheme, Mode=TwoWay}" />
@@ -183,7 +193,7 @@
             </Border>
 
             <!-- Advanced: Cookies -->
-            <TextBlock Text="ADVANCED — COOKIES / AUTH" FontSize="11" FontWeight="SemiBold" Margin="2,0,0,6"
+            <TextBlock Text="COOKIES / AUTH" FontSize="11" FontWeight="SemiBold" Margin="2,0,0,6"
                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             <Border Padding="16" CornerRadius="10"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -197,7 +207,7 @@
                         <TextBlock Text="Cookie source" FontSize="13" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
-                    <TextBlock Text="For age-restricted or login-gated media. On Windows, Chrome/Edge encrypt cookies with App-Bound Encryption — export a Netscape cookies.txt file or use Firefox."
+                    <TextBlock Text="Optional, for login-gated media. On Windows, Chrome/Edge block direct cookie reads, so export cookies.txt or use Firefox."
                                FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,10"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     <Grid>

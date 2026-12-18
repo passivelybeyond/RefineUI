@@ -44,6 +44,8 @@ public sealed class AppSettings
     public bool AutoDetectClipboardUrl { get; set; }
     public MediaFormatKind DefaultFormat { get; set; } = MediaFormatKind.Mp4Compatible;
     public VideoQualityOption DefaultQuality { get; set; } = VideoQualityOption.Fhd1080;
+    public VideoEncoderKind DefaultEncoder { get; set; } = VideoEncoderKind.Original;
+    public bool PreferGpuEncoding { get; set; } = true;
     public int MaxConcurrentDownloads { get; set; } = 2;
     public AppThemePreference Theme { get; set; } = AppThemePreference.Dark;
     public YtDlpChannel YtDlpChannel { get; set; } = YtDlpChannel.Stable;

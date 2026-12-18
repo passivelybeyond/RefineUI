@@ -98,7 +98,7 @@ public sealed class UpdateService
                 .ConfigureAwait(false);
 
             _pendingUpdate = update;
-            StatusChanged?.Invoke($"Update v{targetVer} ready — restart to apply.", 100);
+            StatusChanged?.Invoke($"Update v{targetVer} ready. Restart to apply.", 100);
             UpdateReady?.Invoke(targetVer);
             return $"Update v{targetVer} ready to install.";
         }
@@ -117,7 +117,7 @@ public sealed class UpdateService
         {
             using var response = await PortableHttp.GetAsync(LatestReleaseApiUrl, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return "Portable build — unable to check GitHub right now.";
+                return "Portable build: unable to check GitHub right now.";
 
             await _settings.UpdateAsync(s => s.LastAppUpdateCheckUtc = DateTimeOffset.UtcNow, ct)
                 .ConfigureAwait(false);
@@ -138,15 +138,15 @@ public sealed class UpdateService
                 AvailableVersion = remoteText;
                 PortableReleaseUrl = releaseUrl;
                 PortableUpdateAvailable?.Invoke(remoteText, releaseUrl);
-                return $"Portable build — v{remoteText} available on GitHub.";
+                return $"Portable build: v{remoteText} available on GitHub.";
             }
 
-            return "Portable build — up to date.";
+            return "Portable build: up to date.";
         }
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Portable release check failed.");
-            return "Portable build — offline or rate-limited.";
+            return "Portable build: offline or rate-limited.";
         }
     }
 

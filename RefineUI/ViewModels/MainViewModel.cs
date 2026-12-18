@@ -32,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IReadOnlyList<MediaFormatOption> FormatOptions { get; } = MediaFormatOption.All;
     public IReadOnlyList<QualityPreset> QualityOptions { get; } = QualityPreset.All;
+    public IReadOnlyList<VideoEncoderOption> EncoderOptions { get; } = VideoEncoderOption.All;
     public IReadOnlyList<FilenamePreset> FilenamePresets { get; } = FilenamePreset.All;
     public IReadOnlyList<AppThemePreference> ThemeOptions { get; } = Enum.GetValues<AppThemePreference>();
     public IReadOnlyList<YtDlpChannel> ChannelOptions { get; } = Enum.GetValues<YtDlpChannel>();
@@ -83,6 +84,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private MediaFormatOption _selectedFormat = MediaFormatOption.All[0];
     [ObservableProperty] private QualityPreset _selectedQuality = QualityPreset.All[3]; // 1080p
+    [ObservableProperty] private VideoEncoderOption _selectedEncoder = VideoEncoderOption.All[0];
+    [ObservableProperty] private bool _preferGpuEncoding = true;
     [ObservableProperty] private bool _isQualityEnabled = true;
 
     // Extras / clip
@@ -109,6 +112,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _autoDetectClipboardUrl;
     [ObservableProperty] private MediaFormatOption _defaultFormat = MediaFormatOption.All[0];
     [ObservableProperty] private QualityPreset _defaultQuality = QualityPreset.All[3];
+    [ObservableProperty] private VideoEncoderOption _defaultEncoder = VideoEncoderOption.All[0];
     [ObservableProperty] private int _maxConcurrentDownloads = 2;
     [ObservableProperty] private AppThemePreference _selectedTheme = AppThemePreference.Dark;
     [ObservableProperty] private YtDlpChannel _selectedYtDlpChannel = YtDlpChannel.Stable;
@@ -207,7 +211,7 @@ public sealed partial class MainViewModel : ObservableObject
         else
         {
             SetupFailed = true;
-            SetupStatusText = "Setup failed — check your internet connection and retry.";
+            SetupStatusText = "Setup failed. Check your connection and retry.";
         }
     }
 
@@ -254,8 +258,11 @@ public sealed partial class MainViewModel : ObservableObject
 
             DefaultFormat = MediaFormatOption.FromKind(s.DefaultFormat);
             DefaultQuality = QualityOptions.FirstOrDefault(q => q.Option == s.DefaultQuality) ?? QualityOptions[3];
+            DefaultEncoder = VideoEncoderOption.FromKind(s.DefaultEncoder);
+            PreferGpuEncoding = s.PreferGpuEncoding;
             SelectedFormat = DefaultFormat;
             SelectedQuality = DefaultQuality;
+            SelectedEncoder = DefaultEncoder;
             IsQualityEnabled = !SelectedFormat.IsAudioOnly;
 
             MaxConcurrentDownloads = s.MaxConcurrentDownloads;
@@ -341,6 +348,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnDefaultFormatChanged(MediaFormatOption value) => PersistSettings(s => s.DefaultFormat = value.Kind);
     partial void OnDefaultQualityChanged(QualityPreset value) => PersistSettings(s => s.DefaultQuality = value.Option);
+    partial void OnDefaultEncoderChanged(VideoEncoderOption value) => PersistSettings(s => s.DefaultEncoder = value.Kind);
+    partial void OnPreferGpuEncodingChanged(bool value) => PersistSettings(s => s.PreferGpuEncoding = value);
     partial void OnMaxConcurrentDownloadsChanged(int value) => PersistSettings(s => s.MaxConcurrentDownloads = value);
 
     partial void OnSelectedThemeChanged(AppThemePreference value)
@@ -464,6 +473,8 @@ public sealed partial class MainViewModel : ObservableObject
             OutputDirectory = DownloadFolder,
             Format = SelectedFormat.Kind,
             Quality = SelectedQuality.Option,
+            Encoder = SelectedFormat.IsAudioOnly ? VideoEncoderKind.Original : SelectedEncoder.Kind,
+            PreferGpuEncoding = PreferGpuEncoding,
             FilenameTemplate = FilenameTemplate,
             TitleHint = CurrentMedia is not null && string.Equals(CurrentMedia.Url, url, StringComparison.OrdinalIgnoreCase)
                 ? CurrentMedia.Title
@@ -655,6 +666,7 @@ public sealed partial class MainViewModel : ObservableObject
             PreviewSubtitle = info.Uploader;
             PreviewThumbnailUrl = info.ThumbnailUrl;
             IsPlaylistPreview = info.IsPlaylist && info.Entries.Count > 0;
+            _queueService.UpdateActiveJobTitle(url, info.Title);
 
             PlaylistEntries.Clear();
             if (IsPlaylistPreview)

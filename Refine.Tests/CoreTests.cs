@@ -300,3 +300,63 @@ public class PersistenceAndSecurityTests : IDisposable
         try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true); } catch { }
     }
 }
+
+public class FfmpegEncoderServiceTests
+{
+    [Fact]
+    public void BuildEncodeArguments_H264CpuUsesLibx264AndYuv420p()
+    {
+        var args = FfmpegEncoderService.BuildEncodeArguments("in.webm", "out.mp4", VideoEncoderKind.H264, "libx264");
+        Assert.Contains("libx264", args);
+        Assert.Contains("yuv420p", args);
+        Assert.Contains("aac", args);
+        Assert.Contains("+faststart", args);
+        Assert.Equal("out.mp4", args[^1]);
+    }
+
+    [Fact]
+    public void BuildEncodeArguments_H264NvencUsesHardwarePreset()
+    {
+        var args = FfmpegEncoderService.BuildEncodeArguments("in.mp4", "out.mp4", VideoEncoderKind.H264, "h264_nvenc");
+        Assert.Contains("h264_nvenc", args);
+        Assert.Contains("-cq", args);
+        Assert.DoesNotContain("-crf", args);
+    }
+
+    [Fact]
+    public void BuildEncodeArguments_Av1CpuUsesLibaomAv1()
+    {
+        var args = FfmpegEncoderService.BuildEncodeArguments("in.mp4", "out.mp4", VideoEncoderKind.Av1, "libaom-av1");
+        Assert.Contains("libaom-av1", args);
+        Assert.Contains("-row-mt", args);
+    }
+
+    [Fact]
+    public void BuildEncodeArguments_DnxHrHqAndProResUsePcmAudio()
+    {
+        var dnx = FfmpegEncoderService.BuildEncodeArguments("in.mp4", "out.mov", VideoEncoderKind.DnxHrHq, "dnxhd");
+        Assert.Contains("dnxhr_hq", dnx);
+        Assert.Contains("pcm_s16le", dnx);
+
+        var prores = FfmpegEncoderService.BuildEncodeArguments("in.mp4", "out.mov", VideoEncoderKind.ProRes422, "prores_ks");
+        Assert.Contains("prores_ks", prores);
+        Assert.Contains("pcm_s16le", prores);
+    }
+
+    [Fact]
+    public void TryParseOutTimeMicroseconds_ParsesAndCalculatesPercent()
+    {
+        Assert.True(FfmpegEncoderService.TryParseOutTimeMicroseconds("out_time_us=5000000", out var us));
+        Assert.Equal(5_000_000, us);
+        Assert.Equal(50.0, FfmpegEncoderService.CalculatePercent(us, 10_000_000), 1);
+        Assert.False(FfmpegEncoderService.TryParseOutTimeMicroseconds("out_time_us=N/A", out _));
+        Assert.Equal(0.0, FfmpegEncoderService.CalculatePercent(100, 0));
+    }
+
+    [Fact]
+    public void ResolveOutputPath_ChangesExtensionCleanly()
+    {
+        var resolved = FfmpegEncoderService.ResolveOutputPath(@"C:\Videos\clip.webm", "mov");
+        Assert.Equal(@"C:\Videos\clip.mov", resolved);
+    }
+}

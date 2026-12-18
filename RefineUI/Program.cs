@@ -105,6 +105,7 @@ public static class Program
         sc.AddSingleton<HistoryService>();
         sc.AddSingleton<ToolManager>();
         sc.AddSingleton<MetadataService>();
+        sc.AddSingleton<FfmpegEncoderService>();
         sc.AddSingleton<DownloadQueueService>();
         sc.AddSingleton<UpdateService>();
         sc.AddSingleton<TrayService>();

@@ -11,6 +11,7 @@ public sealed class DownloadQueueService : IDisposable
     private readonly SettingsService _settings;
     private readonly HistoryService _history;
     private readonly ProcessJobObject _jobObject;
+    private readonly FfmpegEncoderService? _encoder;
     private readonly ILogger<DownloadQueueService>? _logger;
 
     private readonly object _sync = new();
@@ -26,13 +27,39 @@ public sealed class DownloadQueueService : IDisposable
         SettingsService settings,
         HistoryService history,
         ProcessJobObject jobObject,
+        FfmpegEncoderService? encoder = null,
         ILogger<DownloadQueueService>? logger = null)
     {
         _paths = paths;
         _settings = settings;
         _history = history;
         _jobObject = jobObject;
+        _encoder = encoder;
         _logger = logger;
+    }
+
+    public void UpdateActiveJobTitle(string url, string title)
+    {
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(title))
+            return;
+
+        List<DownloadJobSnapshot> updated = [];
+        lock (_sync)
+        {
+            foreach (var j in _jobs)
+            {
+                if (j.Snapshot.State is DownloadState.Queued or DownloadState.Downloading or DownloadState.PostProcessing &&
+                    string.Equals(j.Snapshot.Request.Url, url.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    j.Snapshot.Title.EndsWith(" media", StringComparison.Ordinal))
+                {
+                    j.Snapshot = j.Snapshot with { Title = title };
+                    updated.Add(j.Snapshot);
+                }
+            }
+        }
+
+        foreach (var snap in updated)
+            JobUpdated?.Invoke(snap);
     }
 
     public IReadOnlyList<DownloadJobSnapshot> GetJobsSnapshot()
@@ -251,8 +278,48 @@ public sealed class DownloadQueueService : IDisposable
                 throw new InvalidOperationException(message);
             }
 
+            // Replace generic "<Site> media" placeholder with actual filename stem once known.
+            var resolvedTitle = runtime.Snapshot.Title;
+            if (!string.IsNullOrWhiteSpace(outputFilePath) &&
+                resolvedTitle.EndsWith(" media", StringComparison.Ordinal))
+            {
+                var stem = Path.GetFileNameWithoutExtension(outputFilePath);
+                if (!string.IsNullOrWhiteSpace(stem))
+                    resolvedTitle = stem;
+            }
+
+            // Optional second-stage FFmpeg re-encode (H.264, HEVC, AV1, DNxHR HQ, ProRes 422).
+            var formatInfo = MediaFormatOption.FromKind(req.Format);
+            if (!formatInfo.IsAudioOnly &&
+                req.Encoder != VideoEncoderKind.Original &&
+                _encoder is not null &&
+                !string.IsNullOrWhiteSpace(outputFilePath) &&
+                File.Exists(outputFilePath))
+            {
+                var encodeProgress = new Progress<DownloadProgressUpdate>(p =>
+                    UpdateRuntime(runtime, s => s with
+                    {
+                        Title = resolvedTitle,
+                        State = DownloadState.PostProcessing,
+                        Percent = p.Percent,
+                        IsIndeterminate = p.IsIndeterminate,
+                        Speed = null,
+                        Eta = null,
+                        StatusText = p.IsIndeterminate ? $"{p.Phase}..." : $"{p.Phase} {p.Percent:0.0}%"
+                    }));
+
+                outputFilePath = await _encoder.EncodeAsync(
+                    outputFilePath,
+                    req.Encoder,
+                    req.PreferGpuEncoding,
+                    encodeProgress,
+                    runtime.AttachProcess,
+                    runtime.Cts.Token).ConfigureAwait(false);
+            }
+
             UpdateRuntime(runtime, s => s with
             {
+                Title = resolvedTitle,
                 State = DownloadState.Completed,
                 Percent = 100,
                 IsIndeterminate = false,
@@ -312,6 +379,14 @@ public sealed class DownloadQueueService : IDisposable
                 sizeBytes = new FileInfo(snap.OutputFilePath).Length;
 
             var formatInfo = MediaFormatOption.FromKind(snap.Request.Format);
+            var formatLabel = formatInfo.IsAudioOnly
+                ? formatInfo.Extension.ToUpperInvariant()
+                : $"{formatInfo.Extension.ToUpperInvariant()} {(snap.Request.Quality == VideoQualityOption.Best ? "Best" : $"{(int)snap.Request.Quality}p")}";
+            if (!formatInfo.IsAudioOnly && snap.Request.Encoder != VideoEncoderKind.Original)
+            {
+                var encOpt = VideoEncoderOption.FromKind(snap.Request.Encoder);
+                formatLabel = $"{encOpt.OutputExtension.ToUpperInvariant()} · {snap.Request.Encoder}";
+            }
             await _history.AddAsync(new HistoryEntry
             {
                 Id = snap.Id,
@@ -320,9 +395,7 @@ public sealed class DownloadQueueService : IDisposable
                 SiteName = snap.Request.SiteName ?? UrlHelper.GetDisplaySiteName(snap.Request.Url),
                 ThumbnailUrl = snap.Request.ThumbnailUrl,
                 OutputFilePath = snap.OutputFilePath,
-                FormatLabel = formatInfo.IsAudioOnly
-                    ? formatInfo.Extension.ToUpperInvariant()
-                    : $"{formatInfo.Extension.ToUpperInvariant()} {(snap.Request.Quality == VideoQualityOption.Best ? "Best" : $"{(int)snap.Request.Quality}p")}",
+                FormatLabel = formatLabel,
                 Format = snap.Request.Format,
                 Quality = snap.Request.Quality,
                 State = snap.State,

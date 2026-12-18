@@ -192,6 +192,20 @@
 
                     <Expander Header="Extras &amp; Clip" IsExpanded="False" Margin="0,2,0,0">
                         <StackPanel Margin="4,8,4,4">
+                            <StackPanel Visibility="{Binding IsQualityEnabled, Converter={StaticResource BoolToVis}}"
+                                        Margin="0,0,0,10">
+                                <TextBlock Text="VIDEO ENCODER"
+                                           FontSize="10.5" FontWeight="SemiBold"
+                                           Margin="0,0,0,6"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                <ComboBox ItemsSource="{Binding EncoderOptions}"
+                                          SelectedItem="{Binding SelectedEncoder, Mode=TwoWay}"
+                                          HorizontalAlignment="Stretch"
+                                          Margin="0,0,0,6" />
+                                <CheckBox Content="Prefer GPU encoding (NVENC / QSV / AMF)"
+                                          IsChecked="{Binding PreferGpuEncoding}" />
+                            </StackPanel>
+
                             <CheckBox Content="Embed thumbnail"
                                       IsChecked="{Binding EmbedThumbnail}"
                                       Margin="0,0,0,6" />

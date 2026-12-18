@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: windows-latest
 
     steps:
@@ -21,9 +21,6 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Add MSBuild to PATH
-        uses: microsoft/setup-msbuild@v2
-
       - name: Parse version from tag
         id: ver
         shell: pwsh
@@ -31,57 +28,62 @@ jobs:
           $v = "${{ github.ref_name }}".TrimStart('v')
           echo "VERSION=$v" >> $env:GITHUB_OUTPUT
 
-      # ── C++ backend ────────────────────────────────────────────────────────
-      - name: Build RefineCore (Release|x64)
-        run: msbuild RefineCore/RefineCore.vcxproj /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /m /nologo
+      - name: Restore & Test
+        run: |
+          dotnet restore RefineUI.slnx
+          dotnet test Refine.Tests/Refine.Tests.csproj -c Release
 
-      # ── .NET apps (single-file, self-contained, no PDB) ───────────────────
-      - name: Publish RefineUI
+      # Publish uncompressed multi-file self-contained so Velopack zstd delta patches stay small.
+      # Do NOT enable PublishTrimmed with WPF.
+      - name: Publish Refine (Release, win-x64)
         run: >
           dotnet publish RefineUI/RefineUI.csproj
           -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true
+          -p:PublishSingleFile=false
+          -p:PublishTrimmed=false
           -p:DebugType=none
-          -p:AssemblyVersion=${{ steps.ver.outputs.VERSION }}
-          -p:FileVersion=${{ steps.ver.outputs.VERSION }}
-          -o publish/RefineUI
+          -p:Version=${{ steps.ver.outputs.VERSION }}
+          -o publish
 
-      - name: Publish RefineLauncher
-        run: >
-          dotnet publish RefineLauncher/RefineLauncher.csproj
-          -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true
-          -p:DebugType=none
-          -p:AssemblyVersion=${{ steps.ver.outputs.VERSION }}
-          -p:FileVersion=${{ steps.ver.outputs.VERSION }}
-          -o publish/RefineLauncher
-
-      # ── Assemble zip ───────────────────────────────────────────────────────
-      - name: Build release zip
+      - name: Build portable ZIP
         shell: pwsh
         id: zip
         run: |
-          $out = "release"
-          New-Item -ItemType Directory -Force $out | Out-Null
-
-          Write-Host "=== publish/RefineUI contents ==="
-          Get-ChildItem publish/RefineUI | Select-Object Name, Length
-
-          Write-Host "=== publish/RefineLauncher contents ==="
-          Get-ChildItem publish/RefineLauncher | Select-Object Name, Length
-
-          Copy-Item "publish/RefineUI/*"           "$out/"
-          Copy-Item "publish/RefineLauncher/*"     "$out/"
-          Copy-Item "RefineCore/x64/Release/RefineCore.exe" "$out/"
-
-          $zip = "Refine-${{ steps.ver.outputs.VERSION }}.zip"
-          Compress-Archive -Path "$out/*" -DestinationPath $zip
+          $zip = "Refine-${{ steps.ver.outputs.VERSION }}-win-x64-portable.zip"
+          Compress-Archive -Path "publish/*" -DestinationPath $zip -Force
           echo "ZIP=$zip" >> $env:GITHUB_OUTPUT
 
-      # ── Publish GitHub Release ─────────────────────────────────────────────
+      - name: Install Velopack CLI
+        run: dotnet tool install -g vpk
+
+      - name: Download previous release for delta generation
+        shell: pwsh
+        continue-on-error: true
+        run: >
+          vpk download github
+          --repoUrl "https://github.com/${{ github.repository }}"
+          --outputDir ./Releases
+          --token "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Pack with Velopack
+        shell: pwsh
+        run: >
+          vpk pack
+          --packId Refine
+          --packTitle Refine
+          --packAuthors passivelybeyond
+          --packVersion "${{ steps.ver.outputs.VERSION }}"
+          --packDir ./publish
+          --mainExe Refine.exe
+          --icon RefineUI/Assets/Refine.ico
+          --outputDir ./Releases
+          --delta BestSpeed
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: Refine ${{ github.ref_name }}
-          files: ${{ steps.zip.outputs.ZIP }}
+          files: |
+            Releases/*
+            ${{ steps.zip.outputs.ZIP }}
           generate_release_notes: true

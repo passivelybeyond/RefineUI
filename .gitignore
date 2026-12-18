@@ -364,3 +364,13 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Refine runtime & packaging artifacts
+settings.json
+history.json
+refinecore_debug.log
+tools/
+downloads/
+Releases/
+*.nupkg
+*.snupkg

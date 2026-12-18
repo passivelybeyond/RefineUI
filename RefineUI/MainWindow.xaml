@@ -13,7 +13,7 @@
     ResizeMode="CanMinimize"
     Background="Transparent"
     ExtendsContentIntoTitleBar="True"
-    MouseDown="FluentWindow_MouseDown">
+    MouseDown="FluentWindow_MouseDown" WindowStartupLocation="CenterScreen">
 
     <ui:FluentWindow.Resources>
         <ResourceDictionary>

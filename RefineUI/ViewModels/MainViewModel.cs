@@ -62,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _showUpdateBanner;
     [ObservableProperty] private string _updateBannerText = string.Empty;
     [ObservableProperty] private bool _isUpdateReady;
+    [ObservableProperty] private bool _hasUpdateAction;
+    [ObservableProperty] private string _updateActionLabel = "Restart to Update";
+    [ObservableProperty] private string? _portableReleaseUrl;
     [ObservableProperty] private string _appUpdateStatusText = "Not checked yet.";
     [ObservableProperty] private bool _isCheckingAppUpdate;
 
@@ -144,6 +147,7 @@ public sealed partial class MainViewModel : ObservableObject
         _historyService.HistoryChanged += () => RunOnUi(RefreshHistoryView);
         _updateService.StatusChanged += OnUpdateStatusChanged;
         _updateService.UpdateReady += OnUpdateReady;
+        _updateService.PortableUpdateAvailable += OnPortableUpdateAvailable;
     }
 
     public async Task InitializeAsync()
@@ -573,7 +577,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RestartToUpdate() => _updateService.ApplyAndRestart();
+    private void RestartToUpdate()
+    {
+        if (IsUpdateReady)
+            _updateService.ApplyAndRestart();
+        else if (!string.IsNullOrWhiteSpace(PortableReleaseUrl))
+            ShellService.OpenUrl(PortableReleaseUrl);
+    }
 
     [RelayCommand]
     private async Task UpdateToolAsync(ToolKind kind)
@@ -757,8 +767,20 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnUpdateReady(string version) => RunOnUi(() =>
     {
         IsUpdateReady = true;
+        HasUpdateAction = true;
+        UpdateActionLabel = "Restart to Update";
         ShowUpdateBanner = true;
         UpdateBannerText = $"Refine v{version} is ready to install.";
+    });
+
+    private void OnPortableUpdateAvailable(string version, string releaseUrl) => RunOnUi(() =>
+    {
+        IsUpdateReady = false;
+        PortableReleaseUrl = releaseUrl;
+        HasUpdateAction = true;
+        UpdateActionLabel = "View Release";
+        ShowUpdateBanner = true;
+        UpdateBannerText = $"Refine v{version} is available on GitHub (portable build updates manually).";
     });
 
     private void RefreshHistoryView()

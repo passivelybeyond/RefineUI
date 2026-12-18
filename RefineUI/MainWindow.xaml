@@ -50,11 +50,11 @@
                 Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <ui:Button DockPanel.Dock="Right"
-                           Content="Restart to Update"
+                           Content="{Binding UpdateActionLabel}"
                            Appearance="Primary"
                            Padding="12,5"
                            Command="{Binding RestartToUpdateCommand}"
-                           Visibility="{Binding IsUpdateReady, Converter={StaticResource BoolToVis}}" />
+                           Visibility="{Binding HasUpdateAction, Converter={StaticResource BoolToVis}}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <ui:SymbolIcon Symbol="ArrowSyncCircle20" Margin="0,0,8,0"
                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />

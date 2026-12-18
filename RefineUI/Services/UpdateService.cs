@@ -1,4 +1,7 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Refine.Core.Services;
 using Velopack;
@@ -9,6 +12,10 @@ namespace RefineUI.Services;
 public sealed class UpdateService
 {
     public const string GitHubRepoUrl = "https://github.com/passivelybeyond/RefineUI";
+    public const string LatestReleaseApiUrl = "https://api.github.com/repos/passivelybeyond/RefineUI/releases/latest";
+    public const string ReleasesPageUrl = "https://github.com/passivelybeyond/RefineUI/releases/latest";
+
+    private static readonly HttpClient PortableHttp = CreatePortableHttpClient();
 
     private readonly SettingsService _settings;
     private readonly ILogger<UpdateService> _logger;
@@ -17,10 +24,12 @@ public sealed class UpdateService
 
     public bool IsInstalledViaVelopack => _manager.IsInstalled;
     public bool IsUpdateReady => _pendingUpdate is not null;
-    public string? AvailableVersion => _pendingUpdate?.TargetFullRelease.Version.ToString();
+    public string? AvailableVersion { get; private set; }
+    public string? PortableReleaseUrl { get; private set; }
 
     public event Action<string, int?>? StatusChanged;
     public event Action<string>? UpdateReady;
+    public event Action<string, string>? PortableUpdateAvailable;
 
     public UpdateService(SettingsService settings, ILogger<UpdateService> logger)
     {
@@ -28,6 +37,14 @@ public sealed class UpdateService
         _logger = logger;
         var source = new GithubSource(GitHubRepoUrl, accessToken: null, prerelease: false);
         _manager = new UpdateManager(source);
+    }
+
+    private static HttpClient CreatePortableHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Refine/2.0");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        return client;
     }
 
     public static string GetCurrentVersionString()
@@ -44,19 +61,19 @@ public sealed class UpdateService
 
     public async Task<string> CheckAndDownloadAsync(bool force = false, CancellationToken ct = default)
     {
-        if (!_manager.IsInstalled)
-        {
-            return "Dev / portable build — updates apply to installed builds.";
-        }
-
         if (!force && !_settings.Current.AutoCheckUpdates)
             return "Auto-check disabled.";
 
         if (!force && _settings.Current.LastAppUpdateCheckUtc is { } last &&
             DateTimeOffset.UtcNow - last < TimeSpan.FromHours(4))
         {
-            return IsUpdateReady ? $"Update {AvailableVersion} ready to install." : "Up to date.";
+            if (IsUpdateReady) return $"Update v{AvailableVersion} ready to install.";
+            if (PortableReleaseUrl is not null) return $"Update v{AvailableVersion} available on GitHub.";
+            return "Up to date.";
         }
+
+        if (!_manager.IsInstalled)
+            return await CheckPortableReleaseAsync(ct).ConfigureAwait(false);
 
         try
         {
@@ -72,6 +89,7 @@ public sealed class UpdateService
             }
 
             var targetVer = update.TargetFullRelease.Version.ToString();
+            AvailableVersion = targetVer;
             StatusChanged?.Invoke($"Downloading v{targetVer}…", 0);
 
             await _manager.DownloadUpdatesAsync(
@@ -90,6 +108,45 @@ public sealed class UpdateService
             var msg = $"Update check failed: {ex.Message}";
             StatusChanged?.Invoke(msg, null);
             return msg;
+        }
+    }
+
+    private async Task<string> CheckPortableReleaseAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var response = await PortableHttp.GetAsync(LatestReleaseApiUrl, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return "Portable build — unable to check GitHub right now.";
+
+            await _settings.UpdateAsync(s => s.LastAppUpdateCheckUtc = DateTimeOffset.UtcNow, ct)
+                .ConfigureAwait(false);
+
+            await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+
+            var root = doc.RootElement;
+            var tag = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
+            var releaseUrl = root.TryGetProperty("html_url", out var urlEl) ? urlEl.GetString() ?? ReleasesPageUrl : ReleasesPageUrl;
+
+            var remoteText = tag.Trim().TrimStart('v', 'V');
+            var currentText = GetCurrentVersionString().Trim().TrimStart('v', 'V');
+            if (Version.TryParse(remoteText, out var remote) &&
+                Version.TryParse(currentText, out var current) &&
+                remote > current)
+            {
+                AvailableVersion = remoteText;
+                PortableReleaseUrl = releaseUrl;
+                PortableUpdateAvailable?.Invoke(remoteText, releaseUrl);
+                return $"Portable build — v{remoteText} available on GitHub.";
+            }
+
+            return "Portable build — up to date.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Portable release check failed.");
+            return "Portable build — offline or rate-limited.";
         }
     }
 

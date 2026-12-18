@@ -45,6 +45,14 @@ jobs:
           -p:Version=${{ steps.ver.outputs.VERSION }}
           -o publish
 
+      - name: Build portable ZIP
+        shell: pwsh
+        id: zip
+        run: |
+          $zip = "Refine-${{ steps.ver.outputs.VERSION }}-win-x64-portable.zip"
+          Compress-Archive -Path "publish/*" -DestinationPath $zip -Force
+          echo "ZIP=$zip" >> $env:GITHUB_OUTPUT
+
       - name: Install Velopack CLI
         run: dotnet tool install -g vpk
 
@@ -77,4 +85,5 @@ jobs:
           name: Refine ${{ github.ref_name }}
           files: |
             Releases/*
+            ${{ steps.zip.outputs.ZIP }}
           generate_release_notes: true

@@ -1,35 +1,92 @@
-# Refine
+<div align="center">
+  <img src="RefineUI/Assets/Refine.png" width="108" height="108" alt="Refine icon" />
 
-Modern, minimal Windows desktop media downloader built on **.NET 10**, **WPF-UI (Mica / Fluent Design)**, and **yt-dlp**.
+  <h1>Refine</h1>
 
-Supports **1,000+ sites** out of the box — YouTube (videos, Shorts, playlists), TikTok (video), Instagram (Reels/posts), X (Twitter), Reddit, Twitch (VODs/clips), Vimeo, SoundCloud, Bandcamp, and more. *(DRM-protected services and TikTok image slideshows are not supported.)*
+  <p>
+    <strong>Clean, modern Windows media downloader</strong><br />
+    Powered by .NET 10, WPF-UI (Mica / Fluent Design), and yt-dlp.
+  </p>
+
+  <p>
+    <a href="https://github.com/passivelybeyond/RefineUI/releases/latest">Latest Release</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#supported-sites">Supported Sites</a> ·
+    <a href="#build-from-source">Build from Source</a>
+  </p>
+</div>
+
+---
+
+## Install
+
+Download from the **[Releases](https://github.com/passivelybeyond/RefineUI/releases/latest)** page:
+
+- **Installer (recommended):** `RefineSetup.exe` — installs per-user into `%LocalAppData%\Refine` (no admin rights needed), creates shortcuts, and updates automatically via **Velopack** delta patches.
+- **Portable:** `Refine-<version>-win-x64-portable.zip` — extract anywhere and run `Refine.exe` (no installation required; user data still stays cleanly in `%AppData%` / `%LocalAppData%`).
+
+> **First launch:** Refine automatically downloads and SHA-256-verifies `yt-dlp`, `FFmpeg`/`ffprobe`, and `Deno` (for full-resolution YouTube support) into `%LocalAppData%\Refine\tools\`.
+
+---
 
 ## Features
 
-- **Simple default view** — paste or drop a link, preview thumbnail/site/duration/resolution, pick format & quality, click **Download**.
-- **Smart format defaults** — `MP4 (H.264 — Compatible)` by default, using `yt-dlp`'s `-S res:<q>` sorting so both landscape (`1920×1080`) and portrait (`1080×1920` TikTok/Shorts) videos stay full resolution. Also supports `MP4 (Best)`, `MKV`, `WebM`, `MP3`, `M4A`, `FLAC`, `WAV`, and `Opus`.
-- **Queue & concurrent downloads** — download 1–4 items simultaneously with per-item progress, cancel, retry, and playlist selection.
-- **History** — searchable local history (`%LocalAppData%\Refine\history.json`) with Open, Show in Folder, Copy File, and Re-download.
-- **Extras & clip range** — optional thumbnail/metadata/chapter embedding, English subtitles, SponsorBlock sponsor removal, and start/end clip trimming.
-- **Cookies / Auth** — Netscape `cookies.txt` import or Firefox cookie integration for age-restricted or login-gated media *(Chrome/Edge on Windows use App-Bound Encryption, so exporting `cookies.txt` is recommended for Chromium browsers)*.
-- **Rock-solid updates** —
-  - App updates delivered via **Velopack** + GitHub Releases (delta updates, atomic install, rollback, non-blocking startup check).
-  - Media tools (`yt-dlp`, `FFmpeg`/`ffprobe`, and `Deno` JS runtime for full YouTube quality) live in `%LocalAppData%\Refine\tools\`, verified with SHA-256 checksums + `--version` smoke checks, and update independently of the app (with one-click `yt-dlp` rollback).
-- **Clean user data separation** —
-  - Settings: `%AppData%\Refine\settings.json`
-  - History: `%LocalAppData%\Refine\history.json`
-  - Tools: `%LocalAppData%\Refine\tools\`
-  - Logs: `%LocalAppData%\Refine\logs\` (rotating daily logs, 5 MB cap × 3 files)
+- **Effortless default workflow** — paste or drag-and-drop a link, preview thumbnail/site/duration/resolution, choose format & quality, and click **Download**.
+- **Smart format & portrait support** — defaults to **MP4 (H.264 — Compatible)** and uses `yt-dlp`'s `-S res:<q>` sorting so both landscape (`1920×1080`) and portrait (`1080×1920` TikTok/Shorts/Reels) videos stay full resolution. Also supports `MP4 (Best)`, `MKV`, `WebM`, `MP3`, `M4A`, `FLAC`, `WAV`, and `Opus`.
+- **Queue & playlists** — run 1–4 concurrent downloads with live speed/ETA, per-item cancel & retry, and a built-in playlist item picker.
+- **Searchable history** — open file, show in folder, copy to clipboard, or reload a URL straight from history.
+- **Extras & clipping** *(collapsed by default to keep the UI clean)* — embed thumbnails, metadata & chapters, English subtitles, SponsorBlock sponsor removal, and optional start/end clip trimming.
+- **Cookies / Auth** — Netscape `cookies.txt` import or Firefox cookies for age-restricted or login-gated media. *(Chrome/Edge on Windows use App-Bound Encryption, so export `cookies.txt` from Chromium browsers.)*
+- **Fluent theming & tray support** — System / Dark / Light themes with Windows 11 Mica backdrop (solid fallback on Windows 10), clipboard auto-detect (opt-in), optional minimize-to-tray, and completion notifications.
+- **Reliable, decoupled updates** —
+  - App updates ship via **Velopack** (atomic install, delta `.nupkg` patches, rollback, non-blocking startup check).
+  - Media tools update **independently** of the app (daily `yt-dlp` checks, Stable/Nightly channel toggle, one-click `yt-dlp` rollback, and SHA-256 verification).
+
+---
+
+## Supported Sites
+
+Powered by `yt-dlp`, **1,000+ sites** work out of the box:
+
+| Platform | Notes |
+| :--- | :--- |
+| **YouTube** (videos, Shorts, playlists) | Full resolution powered by bundled `Deno` JS runtime |
+| **TikTok** | Video & audio in full portrait resolution *(image slideshows unsupported)* |
+| **Instagram** | Reels & public posts *(cookies may be needed for private/login-gated content)* |
+| **X (Twitter)** | Public videos & broadcasts |
+| **Reddit** | Merges `v.redd.it` video + audio via FFmpeg |
+| **Twitch** | VODs & clips *(sub-only VODs require cookies)* |
+| **Vimeo, SoundCloud, Bandcamp, Dailymotion, Bilibili, Facebook, Kick & more** | Inherited automatically from `yt-dlp` |
+
+*DRM-protected platforms (e.g., Netflix, Spotify, Disney+) are not supported.*
+
+---
+
+## Data Locations
+
+Updates never overwrite your settings, history, or downloaded media:
+
+| Data | Path |
+| :--- | :--- |
+| Settings | `%AppData%\Refine\settings.json` |
+| History | `%LocalAppData%\Refine\history.json` |
+| Managed tools (`yt-dlp`, `FFmpeg`, `Deno`) | `%LocalAppData%\Refine\tools\` |
+| Rotating logs (5 MB × 3 files) | `%LocalAppData%\Refine\logs\` |
+| Default downloads | `%UserProfile%\Videos\Refine\` *(configurable)* |
+
+---
 
 ## Architecture
 
-| Project | Purpose |
+| Project | Responsibility |
 | :--- | :--- |
-| `Refine.Core` | Pure C# class library: `ToolManager`, `MetadataService`, `YtdlpCommandBuilder` (`ArgumentList` only, no shell injection), `ProgressParser`, `DownloadQueueService`, `ProcessJobObject`, `SettingsService`, `HistoryService`. |
-| `RefineUI` | WPF / `WPF-UI 4.3` desktop shell using `CommunityToolkit.Mvvm`, DI, Serilog, Velopack, and System/Dark/Light theming. |
-| `Refine.Tests` | xUnit unit test suite covering URL validation, command building, progress parsing, settings migration, checksum verification, Zip-Slip protection, and metadata parsing. |
+| **`Refine.Core`** | Pure C# class library: `ToolManager`, `MetadataService`, `YtdlpCommandBuilder` (`ArgumentList`-only), `ProgressParser`, `DownloadQueueService`, `ProcessJobObject`, `SettingsService`, `HistoryService`. |
+| **`RefineUI`** | WPF / `WPF-UI 4.3` desktop app using `CommunityToolkit.Mvvm`, DI, Serilog, Velopack, and System/Dark/Light theming. |
+| **`Refine.Tests`** | xUnit test suite for URL validation, command building, progress parsing, settings migration, checksum verification, Zip-Slip protection, and metadata parsing. |
 
-## Build & Test from Source
+---
+
+## Build from Source
 
 Requires the **.NET 10 SDK** (or newer — `global.json` rolls forward cleanly).
 
@@ -41,4 +98,10 @@ dotnet test Refine.Tests/Refine.Tests.csproj -c Release
 
 ## Releases
 
-Tagging `v*` triggers [.github/workflows/release.yml](.github/workflows/release.yml), which builds, tests, generates Velopack delta packages against the previous release, and publishes `RefineSetup.exe`, `.nupkg` (full + delta), and `releases.json` to GitHub Releases.
+Push a `v*` tag (for example `v2.0.0`) to trigger [.github/workflows/release.yml](.github/workflows/release.yml), which builds, tests, packages **both** Velopack installer/delta assets and a portable `.zip`, and publishes them to GitHub Releases.
+
+---
+
+<div align="center">
+  <sub>Licensed as configured in the repository · Made with C# &amp; WPF-UI</sub>
+</div>

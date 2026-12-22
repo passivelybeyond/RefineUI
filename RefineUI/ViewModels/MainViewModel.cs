@@ -27,8 +27,10 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _debounceCts;
     private List<HistoryEntry> _allHistory = [];
     private bool _isLoadingSettings;
+    private bool _toolStatusesLoaded;
     private string? _lastClipboardUrl;
     private System.Windows.Threading.DispatcherTimer? _clipboardTimer;
+    private System.Windows.Threading.DispatcherTimer? _toastTimer;
 
     public IReadOnlyList<MediaFormatOption> FormatOptions { get; } = MediaFormatOption.All;
     public IReadOnlyList<QualityPreset> QualityOptions { get; } = QualityPreset.All;
@@ -54,7 +56,7 @@ public sealed partial class MainViewModel : ObservableObject
     // Setup / tools banner
     [ObservableProperty] private bool _toolsReady;
     [ObservableProperty] private bool _showSetupBanner;
-    [ObservableProperty] private string _setupStatusText = "Checking required tools…";
+    [ObservableProperty] private string _setupStatusText = "Checking required tools...";
     [ObservableProperty] private double _setupProgress;
     [ObservableProperty] private bool _setupIndeterminate = true;
     [ObservableProperty] private bool _setupFailed;
@@ -72,9 +74,18 @@ public sealed partial class MainViewModel : ObservableObject
     // Download view state
     [ObservableProperty] private string _urlText = string.Empty;
     [ObservableProperty] private string? _urlValidationMessage;
-    [ObservableProperty] private bool _isFetchingPreview;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyPreview))]
+    [NotifyPropertyChangedFor(nameof(ShowLoadedPreview))]
+    private bool _isFetchingPreview;
     [ObservableProperty] private MediaInfo? _currentMedia;
-    [ObservableProperty] private string? _previewTitle;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyPreview))]
+    [NotifyPropertyChangedFor(nameof(ShowLoadedPreview))]
+    private string? _previewTitle;
+
+    public bool ShowEmptyPreview => !IsFetchingPreview && string.IsNullOrWhiteSpace(PreviewTitle);
+    public bool ShowLoadedPreview => !IsFetchingPreview && !string.IsNullOrWhiteSpace(PreviewTitle);
     [ObservableProperty] private string? _previewSubtitle;
     [ObservableProperty] private string? _previewSiteBadge;
     [ObservableProperty] private string? _previewDurationBadge;
@@ -100,6 +111,7 @@ public sealed partial class MainViewModel : ObservableObject
     // Active download strip on Download tab
     [ObservableProperty] private DownloadJobItem? _latestJob;
     [ObservableProperty] private string? _toastMessage;
+    [ObservableProperty] private bool _isToastVisible;
 
     // History filter
     [ObservableProperty] private string _historySearch = string.Empty;
@@ -116,7 +128,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private int _maxConcurrentDownloads = 2;
     [ObservableProperty] private AppThemePreference _selectedTheme = AppThemePreference.Dark;
     [ObservableProperty] private YtDlpChannel _selectedYtDlpChannel = YtDlpChannel.Stable;
-    [ObservableProperty] private CookiesMode _selectedCookiesMode = CookiesMode.None;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCookiesFileMode))]
+    private CookiesMode _selectedCookiesMode = CookiesMode.None;
+    public bool IsCookiesFileMode => SelectedCookiesMode == CookiesMode.File;
     [ObservableProperty] private string _cookiesFilePath = string.Empty;
     [ObservableProperty] private bool _minimizeToTray;
     [ObservableProperty] private bool _showNotifications = true;
@@ -154,19 +169,32 @@ public sealed partial class MainViewModel : ObservableObject
         _updateService.PortableUpdateAvailable += OnPortableUpdateAvailable;
     }
 
+    public void SetInitialToolsReady(bool ready) => ToolsReady = ready;
+
     public async Task InitializeAsync()
     {
         ApplyLoadedSettings(_settingsService.Current);
-        _allHistory = (await _historyService.LoadAsync()).ToList();
+        _allHistory = (await Task.Run(() => _historyService.LoadAsync())).ToList();
         RefreshHistoryView();
         ConfigureClipboardWatcher(AutoDetectClipboardUrl);
 
-        // Kick off non-blocking tool verification / first-run download.
         await EnsureToolsAsync();
 
-        // Refresh statuses & check for app/tool updates quietly in background.
-        _ = RefreshToolStatusesAsync();
-        _ = RunBackgroundUpdateChecksAsync();
+        // Delay background update checks slightly so startup CPU/network stay free.
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2000).ConfigureAwait(false);
+            await RunBackgroundUpdateChecksAsync().ConfigureAwait(false);
+        });
+    }
+
+    partial void OnActiveTabChanged(string value)
+    {
+        if (string.Equals(value, "Settings", StringComparison.OrdinalIgnoreCase) && !_toolStatusesLoaded)
+        {
+            _toolStatusesLoaded = true;
+            _ = RefreshToolStatusesAsync();
+        }
     }
 
     private async Task EnsureToolsAsync()
@@ -182,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject
         ShowSetupBanner = true;
         SetupFailed = false;
         SetupIndeterminate = true;
-        SetupStatusText = "Setting up media tools (yt-dlp, FFmpeg, Deno)…";
+        SetupStatusText = "Setting up media tools (yt-dlp, FFmpeg, Deno)...";
 
         var progress = new Progress<ToolSetupProgress>(p => RunOnUi(() =>
         {
@@ -235,7 +263,8 @@ public sealed partial class MainViewModel : ObservableObject
                 if (updated)
                 {
                     RunOnUi(() => ShowTransientToast("yt-dlp updated automatically."));
-                    await RefreshToolStatusesAsync();
+                    if (_toolStatusesLoaded)
+                        await RefreshToolStatusesAsync();
                 }
             }
         }
@@ -603,7 +632,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (item is not null)
         {
             item.IsBusy = true;
-            item.StatusText = "Updating…";
+            item.StatusText = "Updating...";
         }
 
         var progress = new Progress<ToolSetupProgress>(p => RunOnUi(() =>
@@ -630,6 +659,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ResetToolCacheAsync()
     {
+        var confirm = MessageBox.Show(
+            "Delete downloaded tools (yt-dlp, FFmpeg, Deno) and re-download them?",
+            "Reset tool cache",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
         await _toolManager.ResetToolCacheAsync();
         ToolsReady = false;
         await RefreshToolStatusesAsync();
@@ -792,7 +829,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasUpdateAction = true;
         UpdateActionLabel = "View Release";
         ShowUpdateBanner = true;
-        UpdateBannerText = $"Refine v{version} is available on GitHub (portable build updates manually).";
+        UpdateBannerText = $"Refine v{version} is available on GitHub.";
     });
 
     private void RefreshHistoryView()
@@ -844,14 +881,16 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowTransientToast(string message)
     {
         ToastMessage = message;
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
-        timer.Tick += (_, _) =>
+        IsToastVisible = true;
+        _toastTimer?.Stop();
+        _toastTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3.0) };
+        _toastTimer.Tick += (_, _) =>
         {
+            _toastTimer.Stop();
             if (ToastMessage == message)
-                ToastMessage = null;
-            timer.Stop();
+                IsToastVisible = false;
         };
-        timer.Start();
+        _toastTimer.Start();
     }
 
     private static void RunOnUi(Action action)

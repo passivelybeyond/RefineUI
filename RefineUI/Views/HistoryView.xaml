@@ -10,94 +10,104 @@
 
         <DockPanel Grid.Row="0" Margin="0,0,0,14">
             <ui:Button DockPanel.Dock="Right"
-                       Content="Clear history"
+                       Content="Clear"
+                       Height="34"
+                       Padding="14,0"
                        Margin="8,0,0,0"
+                       VerticalAlignment="Center"
                        Command="{Binding ClearHistoryCommand}" />
             <ui:TextBox DockPanel.Dock="Right"
                         Width="220"
-                        PlaceholderText="Search history…"
+                        Height="34"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Icon="{ui:SymbolIcon Search20}"
+                        ClearButtonEnabled="True"
+                        PlaceholderText="Search..."
                         Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" />
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="History" FontSize="22" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <TextBlock Text="Saved locally in %LocalAppData%\Refine"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-            </StackPanel>
+            <TextBlock Text="History"
+                       FontSize="22" FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
         </DockPanel>
 
         <Grid Grid.Row="1">
-            <TextBlock Text="No downloads recorded yet."
+            <TextBlock Text="No downloads yet."
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        FontSize="13.5"
                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                        Visibility="{Binding HistoryItems.Count, Converter={StaticResource ZeroToVis}}" />
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding HistoryItems}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="0,0,0,8" Padding="14,10" CornerRadius="10"
-                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                <ItemsControl ItemsSource="{Binding HistoryItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="0,0,0,8" Padding="14,10" CornerRadius="10"
+                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Medium"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                        <TextBlock Text="{Binding State, Converter={StaticResource StateLabel}}"
-                                                   FontSize="11.5" FontWeight="Medium"
-                                                   Foreground="{Binding State, Converter={StaticResource StateBrush}}" />
-                                        <TextBlock Text=" · " FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                        <TextBlock Text="{Binding SiteName}" FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text=" · " FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                        <TextBlock Text="{Binding FormatLabel}" FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding FileSizeBytes, Converter={StaticResource BytesToHuman}}"
-                                                   FontSize="11.5" Margin="6,0,0,0"
-                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                        <TextBlock Text=" · " FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                        <TextBlock Text="{Binding TimestampText}" FontSize="11.5"
-                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Medium"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding State, Converter={StaticResource StateLabel}}"
+                                                       FontSize="11.5" FontWeight="Medium"
+                                                       Foreground="{Binding State, Converter={StaticResource StateBrush}}" />
+                                            <TextBlock Text=" · " FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Text="{Binding SiteName}" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text=" · " FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Text="{Binding FormatLabel}" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{Binding FileSizeBytes, Converter={StaticResource BytesToHuman}}"
+                                                       FontSize="11.5" Margin="6,0,0,0"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Text=" · " FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Text="{Binding TimestampText}" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
                                     </StackPanel>
-                                </StackPanel>
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:Button Icon="{ui:SymbolIcon Play20}" ToolTip="Open file" Margin="0,0,4,0"
-                                               Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               CommandParameter="{Binding OutputFilePath}"
-                                               Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
-                                    <ui:Button Icon="{ui:SymbolIcon FolderOpen20}" ToolTip="Show in folder" Margin="0,0,4,0"
-                                               Command="{Binding DataContext.RevealInFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               CommandParameter="{Binding OutputFilePath}"
-                                               Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
-                                    <ui:Button Icon="{ui:SymbolIcon Copy20}" ToolTip="Copy file" Margin="0,0,4,0"
-                                               Command="{Binding DataContext.CopyFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               CommandParameter="{Binding OutputFilePath}"
-                                               Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
-                                    <ui:Button Icon="{ui:SymbolIcon ArrowRepeatAll20}" ToolTip="Load URL again" Margin="0,0,4,0"
-                                               Command="{Binding DataContext.RedownloadHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               CommandParameter="{Binding}" />
-                                    <ui:Button Icon="{ui:SymbolIcon Delete20}" ToolTip="Remove from history"
-                                               Command="{Binding DataContext.RemoveHistoryItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                                                   Icon="{ui:SymbolIcon Play20, FontSize=16}" ToolTip="Open file"
+                                                   Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding OutputFilePath}"
+                                                   Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
+                                        <ui:Button Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                                                   Icon="{ui:SymbolIcon FolderOpen20, FontSize=16}" ToolTip="Show in folder"
+                                                   Command="{Binding DataContext.RevealInFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding OutputFilePath}"
+                                                   Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
+                                        <ui:Button Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                                                   Icon="{ui:SymbolIcon Copy20, FontSize=16}" ToolTip="Copy file"
+                                                   Command="{Binding DataContext.CopyFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding OutputFilePath}"
+                                                   Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
+                                        <ui:Button Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                                                   Icon="{ui:SymbolIcon ArrowRepeatAll20, FontSize=16}" ToolTip="Load URL again"
+                                                   Command="{Binding DataContext.RedownloadHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Width="34" Height="32" Padding="0"
+                                                   Icon="{ui:SymbolIcon Delete20, FontSize=16}" ToolTip="Remove"
+                                                   Command="{Binding DataContext.RemoveHistoryItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </ScrollViewer>
         </Grid>
     </Grid>

@@ -41,6 +41,7 @@ jobs:
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=false
           -p:PublishTrimmed=false
+          -p:PublishReadyToRun=true
           -p:DebugType=none
           -p:Version=${{ steps.ver.outputs.VERSION }}
           -o publish

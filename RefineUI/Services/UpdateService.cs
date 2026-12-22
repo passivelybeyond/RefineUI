@@ -15,14 +15,14 @@ public sealed class UpdateService
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/passivelybeyond/RefineUI/releases/latest";
     public const string ReleasesPageUrl = "https://github.com/passivelybeyond/RefineUI/releases/latest";
 
-    private static readonly HttpClient PortableHttp = CreatePortableHttpClient();
+    private static readonly Lazy<HttpClient> PortableHttp = new(CreatePortableHttpClient);
 
     private readonly SettingsService _settings;
     private readonly ILogger<UpdateService> _logger;
-    private readonly UpdateManager _manager;
+    private readonly Lazy<UpdateManager> _manager;
     private UpdateInfo? _pendingUpdate;
 
-    public bool IsInstalledViaVelopack => _manager.IsInstalled;
+    public bool IsInstalledViaVelopack => _manager.Value.IsInstalled;
     public bool IsUpdateReady => _pendingUpdate is not null;
     public string? AvailableVersion { get; private set; }
     public string? PortableReleaseUrl { get; private set; }
@@ -35,14 +35,14 @@ public sealed class UpdateService
     {
         _settings = settings;
         _logger = logger;
-        var source = new GithubSource(GitHubRepoUrl, accessToken: null, prerelease: false);
-        _manager = new UpdateManager(source);
+        _manager = new Lazy<UpdateManager>(() =>
+            new UpdateManager(new GithubSource(GitHubRepoUrl, accessToken: null, prerelease: false)));
     }
 
     private static HttpClient CreatePortableHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Refine/2.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Refine/2.1");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
     }
@@ -56,7 +56,7 @@ public sealed class UpdateService
             var plusIdx = info.IndexOf('+');
             return plusIdx > 0 ? info[..plusIdx] : info;
         }
-        return asm.GetName().Version?.ToString(3) ?? "2.0.0";
+        return asm.GetName().Version?.ToString(3) ?? "2.1.0";
     }
 
     public async Task<string> CheckAndDownloadAsync(bool force = false, CancellationToken ct = default)
@@ -68,33 +68,33 @@ public sealed class UpdateService
             DateTimeOffset.UtcNow - last < TimeSpan.FromHours(4))
         {
             if (IsUpdateReady) return $"Update v{AvailableVersion} ready to install.";
-            if (PortableReleaseUrl is not null) return $"Update v{AvailableVersion} available on GitHub.";
-            return "Up to date.";
+            if (PortableReleaseUrl is not null) return $"v{AvailableVersion} available on GitHub.";
+            return _manager.Value.IsInstalled ? "Up to date." : "Up to date (portable).";
         }
 
-        if (!_manager.IsInstalled)
+        if (!_manager.Value.IsInstalled)
             return await CheckPortableReleaseAsync(ct).ConfigureAwait(false);
 
         try
         {
-            StatusChanged?.Invoke("Checking for updates…", null);
-            var update = await _manager.CheckForUpdatesAsync().ConfigureAwait(false);
+            StatusChanged?.Invoke("Checking for updates...", null);
+            var update = await _manager.Value.CheckForUpdatesAsync().ConfigureAwait(false);
             await _settings.UpdateAsync(s => s.LastAppUpdateCheckUtc = DateTimeOffset.UtcNow, ct)
                 .ConfigureAwait(false);
 
             if (update is null)
             {
-                StatusChanged?.Invoke("You're on the latest version.", null);
+                StatusChanged?.Invoke("Up to date.", null);
                 return "Up to date.";
             }
 
             var targetVer = update.TargetFullRelease.Version.ToString();
             AvailableVersion = targetVer;
-            StatusChanged?.Invoke($"Downloading v{targetVer}…", 0);
+            StatusChanged?.Invoke($"Downloading v{targetVer}...", 0);
 
-            await _manager.DownloadUpdatesAsync(
+            await _manager.Value.DownloadUpdatesAsync(
                 update,
-                progress => StatusChanged?.Invoke($"Downloading v{targetVer}… {progress}%", progress))
+                progress => StatusChanged?.Invoke($"Downloading v{targetVer}... {progress}%", progress))
                 .ConfigureAwait(false);
 
             _pendingUpdate = update;
@@ -115,9 +115,9 @@ public sealed class UpdateService
     {
         try
         {
-            using var response = await PortableHttp.GetAsync(LatestReleaseApiUrl, ct).ConfigureAwait(false);
+            using var response = await PortableHttp.Value.GetAsync(LatestReleaseApiUrl, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return "Portable build: unable to check GitHub right now.";
+                return "Couldn't check for updates.";
 
             await _settings.UpdateAsync(s => s.LastAppUpdateCheckUtc = DateTimeOffset.UtcNow, ct)
                 .ConfigureAwait(false);
@@ -138,23 +138,23 @@ public sealed class UpdateService
                 AvailableVersion = remoteText;
                 PortableReleaseUrl = releaseUrl;
                 PortableUpdateAvailable?.Invoke(remoteText, releaseUrl);
-                return $"Portable build: v{remoteText} available on GitHub.";
+                return $"v{remoteText} available on GitHub.";
             }
 
-            return "Portable build: up to date.";
+            return "Up to date (portable).";
         }
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Portable release check failed.");
-            return "Portable build: offline or rate-limited.";
+            return "Couldn't check for updates.";
         }
     }
 
     public void ApplyAndRestart()
     {
-        if (_pendingUpdate is null || !_manager.IsInstalled)
+        if (_pendingUpdate is null || !_manager.Value.IsInstalled)
             return;
 
-        _manager.ApplyUpdatesAndRestart(_pendingUpdate);
+        _manager.Value.ApplyUpdatesAndRestart(_pendingUpdate);
     }
 }

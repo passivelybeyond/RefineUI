@@ -161,7 +161,7 @@ public sealed class DownloadQueueService : IDisposable
                 {
                     State = DownloadState.Downloading,
                     IsIndeterminate = true,
-                    StatusText = "Starting…"
+                    StatusText = "Starting..."
                 };
                 _runningCount++;
                 toStart.Add(next);

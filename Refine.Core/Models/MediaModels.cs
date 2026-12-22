@@ -31,12 +31,12 @@ public sealed record VideoEncoderOption(
 {
     public static readonly IReadOnlyList<VideoEncoderOption> All =
     [
-        new(VideoEncoderKind.Original,  "Original (no re-encode)",        "",    false),
-        new(VideoEncoderKind.H264,      "H.264 (MP4, Resolve safe)",      "mp4", true),
-        new(VideoEncoderKind.Hevc,      "H.265 / HEVC (MP4, smaller)",    "mp4", true),
-        new(VideoEncoderKind.Av1,       "AV1 (MP4, smallest)",            "mp4", true),
-        new(VideoEncoderKind.DnxHrHq,   "DNxHR HQ (MOV, DaVinci Resolve)","mov", false),
-        new(VideoEncoderKind.ProRes422, "ProRes 422 (MOV, editing)",      "mov", false),
+        new(VideoEncoderKind.Original,  "Original",           "",    false),
+        new(VideoEncoderKind.H264,      "H.264 (MP4)",        "mp4", true),
+        new(VideoEncoderKind.Hevc,      "H.265 / HEVC (MP4)", "mp4", true),
+        new(VideoEncoderKind.Av1,       "AV1 (MP4)",          "mp4", true),
+        new(VideoEncoderKind.DnxHrHq,   "DNxHR HQ (MOV)",     "mov", false),
+        new(VideoEncoderKind.ProRes422, "ProRes 422 (MOV)",   "mov", false),
     ];
 
     public static VideoEncoderOption FromKind(VideoEncoderKind kind) =>
@@ -86,13 +86,13 @@ public sealed record QualityPreset(VideoQualityOption Option, string DisplayName
 {
     public static readonly IReadOnlyList<QualityPreset> All =
     [
-        new(VideoQualityOption.Best,    "Best Available", 0),
-        new(VideoQualityOption.Uhd4K,   "4K (2160p)",     2160),
-        new(VideoQualityOption.Qhd1440, "1440p (QHD)",    1440),
-        new(VideoQualityOption.Fhd1080, "1080p (FHD)",    1080),
-        new(VideoQualityOption.Hd720,   "720p (HD)",      720),
-        new(VideoQualityOption.Sd480,   "480p",           480),
-        new(VideoQualityOption.Sd360,   "360p",           360),
+        new(VideoQualityOption.Best,    "Best",  0),
+        new(VideoQualityOption.Uhd4K,   "4K",    2160),
+        new(VideoQualityOption.Qhd1440, "1440p", 1440),
+        new(VideoQualityOption.Fhd1080, "1080p", 1080),
+        new(VideoQualityOption.Hd720,   "720p",  720),
+        new(VideoQualityOption.Sd480,   "480p",  480),
+        new(VideoQualityOption.Sd360,   "360p",  360),
     ];
 
     public override string ToString() => DisplayName;

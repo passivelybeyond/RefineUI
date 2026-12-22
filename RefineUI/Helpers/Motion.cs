@@ -5,8 +5,8 @@ using System.Windows.Media.Animation;
 namespace RefineUI.Helpers;
 
 /// <summary>
-/// Lightweight, Fluent-inspired WPF motion helpers (opacity + transform only,
-/// respects Windows' ClientAreaAnimation accessibility setting).
+/// Crisp WPF motion helpers using opacity and TranslateTransform only
+/// (no ScaleTransform blur). Respects Windows ClientAreaAnimation.
 /// </summary>
 public static class Motion
 {
@@ -25,7 +25,7 @@ public static class Motion
             "SlideDistance",
             typeof(double),
             typeof(Motion),
-            new PropertyMetadata(10.0));
+            new PropertyMetadata(8.0));
 
     public static readonly DependencyProperty EntranceOnLoadedProperty =
         DependencyProperty.RegisterAttached(
@@ -62,9 +62,8 @@ public static class Motion
         fe.Loaded -= HandleEntranceLoaded;
         if (e.NewValue is true)
         {
-            fe.RenderTransformOrigin = new Point(0.5, 0.5);
-            fe.RenderTransform = new ScaleTransform(0.975, 0.975);
-            fe.Opacity = 0;
+            EnsureTranslateTransform(fe);
+            fe.Opacity = SystemParameters.ClientAreaAnimation ? 0.2 : 1;
             fe.Loaded += HandleEntranceLoaded;
         }
     }
@@ -74,60 +73,52 @@ public static class Motion
         if (sender is not FrameworkElement fe) return;
         fe.Loaded -= HandleEntranceLoaded;
 
+        var translate = EnsureTranslateTransform(fe);
+        fe.Opacity = 1;
+        translate.Y = 0;
+
         if (!SystemParameters.ClientAreaAnimation)
-        {
-            fe.Opacity = 1;
-            fe.RenderTransform = new ScaleTransform(1, 1);
             return;
-        }
 
-        if (fe.RenderTransform is not ScaleTransform st)
+        fe.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(150))
         {
-            st = new ScaleTransform(0.975, 0.975);
-            fe.RenderTransform = st;
-        }
+            EasingFunction = EaseOutCubic,
+            FillBehavior = FillBehavior.Stop
+        });
 
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(180))
         {
-            EasingFunction = EaseOutCubic
-        };
-        var scaleX = new DoubleAnimation(0.975, 1, TimeSpan.FromMilliseconds(260))
-        {
-            EasingFunction = EaseOutQuint
-        };
-        var scaleY = new DoubleAnimation(0.975, 1, TimeSpan.FromMilliseconds(260))
-        {
-            EasingFunction = EaseOutQuint
-        };
-
-        fe.BeginAnimation(UIElement.OpacityProperty, fade);
-        st.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
-        st.BeginAnimation(ScaleTransform.ScaleYProperty, scaleY);
+            EasingFunction = EaseOutQuint,
+            FillBehavior = FillBehavior.Stop
+        });
     }
 
     private static void HandleIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is not FrameworkElement fe || e.NewValue is not true) return;
 
+        // Avoid double-animating during initial window load.
+        if (!fe.IsLoaded) return;
+
+        var translate = EnsureTranslateTransform(fe);
+        fe.Opacity = 1;
+        translate.Y = 0;
+
         if (!SystemParameters.ClientAreaAnimation)
-        {
-            fe.Opacity = 1;
-            var idle = EnsureTranslateTransform(fe);
-            idle.Y = 0;
             return;
-        }
 
         var distance = GetSlideDistance(fe);
-        var translate = EnsureTranslateTransform(fe);
 
-        fe.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
+        fe.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150))
         {
-            EasingFunction = EaseOutCubic
+            EasingFunction = EaseOutCubic,
+            FillBehavior = FillBehavior.Stop
         });
 
-        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(distance, 0, TimeSpan.FromMilliseconds(230))
+        translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(distance, 0, TimeSpan.FromMilliseconds(190))
         {
-            EasingFunction = EaseOutQuint
+            EasingFunction = EaseOutQuint,
+            FillBehavior = FillBehavior.Stop
         });
     }
 

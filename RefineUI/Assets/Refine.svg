@@ -1,80 +1,90 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <!-- Dark Mica obsidian squircle base -->
-    <linearGradient id="bgGrad" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0%" stop-color="#30343D" />
-      <stop offset="48%" stop-color="#1E2027" />
-      <stop offset="100%" stop-color="#13151A" />
+    <!-- Full-bleed Windows 11 midnight-slate to obsidian squircle -->
+    <linearGradient id="bgGrad" x1="0.12" y1="0" x2="0.88" y2="1">
+      <stop offset="0%" stop-color="#262C3D" />
+      <stop offset="50%" stop-color="#151923" />
+      <stop offset="100%" stop-color="#0D1017" />
     </linearGradient>
 
-    <!-- Subtle top-left specular sheen -->
-    <radialGradient id="sheenGrad" cx="0.28" cy="0.18" r="0.72">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12" />
-      <stop offset="55%" stop-color="#8DA2FF" stop-opacity="0.03" />
-      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-    </radialGradient>
+    <!-- Subtle cool indigo/cyan ambient highlights behind prism -->
+    <linearGradient id="ambientIndigo" x1="0" y1="0" x2="0.75" y2="0.75">
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0.13" />
+      <stop offset="100%" stop-color="#7C8CFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="ambientCyan" x1="1" y1="0.1" x2="0.25" y2="0.75">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </linearGradient>
 
-    <!-- 1px translucent glass rim -->
+    <!-- Crisp translucent specular rim -->
     <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
-      <stop offset="50%" stop-color="#A5B4FC" stop-opacity="0.12" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.49" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.10" />
     </linearGradient>
 
     <!-- Cool silver-white primary mark -->
     <linearGradient id="arrowGrad" x1="0.5" y1="0" x2="0.5" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#CFD6E4" />
+      <stop offset="100%" stop-color="#CFD8E8" />
     </linearGradient>
 
-    <!-- Frosted glass diamond fill -->
+    <!-- Translucent indigo-to-cyan diamond glass fill -->
     <linearGradient id="prismFill" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.26" />
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.16" />
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.24" />
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0.31" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.28" />
     </linearGradient>
 
-    <!-- Electric indigo to cyan refraction edge -->
+    <!-- Luminous indigo -> soft white -> cyan prism rim -->
     <linearGradient id="prismStroke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#8B8FFF" stop-opacity="0.95" />
-      <stop offset="48%" stop-color="#E0E7FF" stop-opacity="0.88" />
-      <stop offset="100%" stop-color="#45E3F2" stop-opacity="0.95" />
+      <stop offset="0%" stop-color="#9499FF" stop-opacity="0.98" />
+      <stop offset="50%" stop-color="#E6ECFF" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#4EE6F5" stop-opacity="0.98" />
     </linearGradient>
 
-    <!-- Clip for internal glowing beam inside prism -->
-    <clipPath id="prismClip">
-      <path d="M512 288 C525 288 536 294 544 302 L704 462 C720 478 720 504 704 520 L544 680 C528 696 502 696 486 680 L326 520 C310 504 310 478 326 462 L486 302 C494 294 501 288 512 288 Z" />
+    <!-- Soft vertical refraction beam inside prism -->
+    <linearGradient id="beamGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="28%" stop-color="#C8DEFF" stop-opacity="0.20" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.58" />
+      <stop offset="72%" stop-color="#B4F0FF" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="20" y="20" width="984" height="984" rx="224" />
     </clipPath>
-    <filter id="beamBlur" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="16" />
-    </filter>
+    <clipPath id="prismClip">
+      <rect x="355" y="255" width="314" height="314" rx="40" transform="rotate(45 512 412)" />
+    </clipPath>
   </defs>
 
-  <!-- Outer squircle -->
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bgGrad)" />
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#sheenGrad)" />
-  <rect x="66" y="66" width="892" height="892" rx="206" fill="none" stroke="url(#rimGrad)" stroke-width="5" />
+  <!-- Full-bleed outer squircle -->
+  <rect x="20" y="20" width="984" height="984" rx="224" fill="url(#bgGrad)" />
+  <g clip-path="url(#squircleClip)">
+    <rect x="20" y="20" width="984" height="984" fill="url(#ambientIndigo)" />
+    <rect x="20" y="20" width="984" height="984" fill="url(#ambientCyan)" />
+  </g>
+  <rect x="23" y="23" width="978" height="978" rx="221" fill="none" stroke="url(#rimGrad)" stroke-width="6" />
 
-  <!-- Arrow shaft (clean, slightly bold for small-size legibility) -->
-  <line x1="512" y1="204" x2="512" y2="700" stroke="url(#arrowGrad)" stroke-width="46" stroke-linecap="round" />
+  <!-- Arrow shaft -->
+  <line x1="512" y1="152" x2="512" y2="732" stroke="url(#arrowGrad)" stroke-width="48" stroke-linecap="round" />
 
   <!-- Frosted glass diamond prism -->
-  <path d="M512 288 C525 288 536 294 544 302 L704 462 C720 478 720 504 704 520 L544 680 C528 696 502 696 486 680 L326 520 C310 504 310 478 326 462 L486 302 C494 294 501 288 512 288 Z"
-        fill="url(#prismFill)" />
+  <rect x="355" y="255" width="314" height="314" rx="40" transform="rotate(45 512 412)" fill="url(#prismFill)" />
 
-  <!-- Refracted light beam through prism -->
+  <!-- Soft inner vertical refraction -->
   <g clip-path="url(#prismClip)">
-    <line x1="512" y1="270" x2="512" y2="710" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="56" filter="url(#beamBlur)" />
-    <line x1="512" y1="270" x2="512" y2="710" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="20" />
+    <rect x="444" y="180" width="136" height="464" fill="url(#beamGrad)" />
   </g>
 
-  <!-- Prism crisp iridescent rim -->
-  <path d="M512 288 C525 288 536 294 544 302 L704 462 C720 478 720 504 704 520 L544 680 C528 696 502 696 486 680 L326 520 C310 504 310 478 326 462 L486 302 C494 294 501 288 512 288 Z"
+  <!-- Prism luminous rim -->
+  <rect x="355" y="255" width="314" height="314" rx="40" transform="rotate(45 512 412)"
         fill="none" stroke="url(#prismStroke)" stroke-width="11" stroke-linejoin="round" />
 
-  <!-- Downward chevron -->
-  <path d="M404 612 L512 720 L620 612" fill="none" stroke="url(#arrowGrad)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Bold downward chevron -->
+  <path d="M402 622 L512 736 L622 622" fill="none" stroke="url(#arrowGrad)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round" />
 
   <!-- Precision base tray bar -->
-  <line x1="372" y1="802" x2="652" y2="802" stroke="url(#arrowGrad)" stroke-width="46" stroke-linecap="round" />
+  <line x1="356" y1="834" x2="668" y2="834" stroke="url(#arrowGrad)" stroke-width="48" stroke-linecap="round" />
 </svg>

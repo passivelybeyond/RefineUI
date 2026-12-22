@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ public static class Program
     private const string ActivateMessageName = "Refine_ActivateWindow_v2";
 
     public static readonly uint ActivateMessageId = RegisterWindowMessageW(ActivateMessageName);
+    public static Stopwatch StartupStopwatch { get; } = new();
 
     [STAThread]
     public static void Main(string[] args)
@@ -31,6 +33,8 @@ public static class Program
             PostMessageW((nint)0xFFFF /* HWND_BROADCAST */, ActivateMessageId, 0, 0);
             return;
         }
+
+        StartupStopwatch.Start();
 
         // 3. Configure rotating structured file logging in %LocalAppData%\Refine\logs\.
         var paths = new RefinePaths();

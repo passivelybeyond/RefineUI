@@ -1,7 +1,7 @@
 ﻿using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Refine.Core;
 using Refine.Core.Models;
 using Refine.Core.Services;
 using RefineUI.Services;
@@ -26,37 +26,57 @@ public partial class App : Application
 
         var settingsService = _services.GetRequiredService<SettingsService>();
         var settings = await settingsService.LoadAsync();
-        ApplyTheme(settings.Theme);
+
+        // App.xaml already loads ThemesDictionary Theme="Dark"; only reload resources if Light is active.
+        var resolvedTheme = ResolveTheme(settings.Theme);
+        if (resolvedTheme == ApplicationTheme.Light)
+            ApplicationThemeManager.Apply(ApplicationTheme.Light);
 
         var mainVm = _services.GetRequiredService<MainViewModel>();
+        mainVm.SetInitialToolsReady(_services.GetRequiredService<ToolManager>().AreRequiredToolsInstalled);
+
         var window = _services.GetRequiredService<MainWindow>();
         window.DataContext = mainVm;
         MainWindow = window;
 
-        _trayService = _services.GetRequiredService<TrayService>();
-        _trayService.Initialize(window, () =>
-        {
-            window.AllowClose = true;
-            Shutdown();
-        });
-
+        window.ContentRendered += OnFirstContentRendered;
         window.Show();
-        await mainVm.InitializeAsync();
     }
 
-    public static void ApplyTheme(AppThemePreference preference)
+    private void OnFirstContentRendered(object? sender, EventArgs e)
     {
-        var theme = preference switch
-        {
-            AppThemePreference.Light => ApplicationTheme.Light,
-            AppThemePreference.Dark => ApplicationTheme.Dark,
-            _ => ApplicationThemeManager.GetSystemTheme() == SystemTheme.Light
-                ? ApplicationTheme.Light
-                : ApplicationTheme.Dark
-        };
+        if (sender is not MainWindow window) return;
+        window.ContentRendered -= OnFirstContentRendered;
 
-        ApplicationThemeManager.Apply(theme);
+        var logger = _services.GetService<ILogger<App>>();
+        logger?.LogInformation("Window rendered in {ElapsedMs}ms", Program.StartupStopwatch.ElapsedMilliseconds);
+
+        // Defer WinForms NotifyIcon creation and history/tool/update work until after frame 1 paints.
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, async () =>
+        {
+            _trayService = _services.GetRequiredService<TrayService>();
+            _trayService.Initialize(window, () =>
+            {
+                window.AllowClose = true;
+                Shutdown();
+            });
+
+            var mainVm = _services.GetRequiredService<MainViewModel>();
+            await mainVm.InitializeAsync();
+        });
     }
+
+    private static ApplicationTheme ResolveTheme(AppThemePreference preference) => preference switch
+    {
+        AppThemePreference.Light => ApplicationTheme.Light,
+        AppThemePreference.Dark => ApplicationTheme.Dark,
+        _ => ApplicationThemeManager.GetSystemTheme() == SystemTheme.Light
+            ? ApplicationTheme.Light
+            : ApplicationTheme.Dark
+    };
+
+    public static void ApplyTheme(AppThemePreference preference) =>
+        ApplicationThemeManager.Apply(ResolveTheme(preference));
 
     protected override void OnExit(ExitEventArgs e)
     {

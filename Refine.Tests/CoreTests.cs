@@ -271,6 +271,24 @@ public class PersistenceAndSecurityTests : IDisposable
             ToolManager.ExtractZipSafely(evilZip, Path.Combine(_tempDir, "extract")));
     }
 
+    [Theory]
+    [InlineData("ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers", "9.1-essentials")]
+    [InlineData("ffmpeg version 7.1.1 Copyright (c) 2000-2025", "7.1.1")]
+    [InlineData("", null)]
+    public void ToolManager_FormatFfmpegVersion_ShortensOutput(string raw, string? expected)
+    {
+        Assert.Equal(expected, ToolManager.FormatFfmpegVersion(raw));
+    }
+
+    [Theory]
+    [InlineData("deno 2.9.9 (stable, release, x86_64-pc-windows-msvc)", "2.9.9")]
+    [InlineData("deno 2.3.1", "2.3.1")]
+    [InlineData(null, null)]
+    public void ToolManager_FormatDenoVersion_ShortensOutput(string? raw, string? expected)
+    {
+        Assert.Equal(expected, ToolManager.FormatDenoVersion(raw));
+    }
+
     [Fact]
     public void MetadataService_UsesShortSideForPortraitResolutions()
     {

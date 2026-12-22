@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:views="clr-namespace:RefineUI.Views"
     xmlns:h="clr-namespace:RefineUI.Helpers"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,7 +14,7 @@
     ExtendsContentIntoTitleBar="True"
     WindowBackdropType="Mica">
 
-    <Grid h:Motion.EntranceOnLoaded="True">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -26,7 +25,7 @@
         <!-- Title bar -->
         <ui:TitleBar Grid.Row="0" Title="Refine">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/Refine.png" />
+                <ui:ImageIcon Source="pack://application:,,,/Assets/Refine.png" Width="22" Height="22" />
             </ui:TitleBar.Icon>
             <ui:TitleBar.TrailingContent>
                 <TextBlock Text="{Binding AppVersionText}"
@@ -46,13 +45,14 @@
                 BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                 BorderThickness="1"
                 h:Motion.RevealOnVisible="True"
-                h:Motion.SlideDistance="-8"
+                h:Motion.SlideDistance="-6"
                 Visibility="{Binding ShowUpdateBanner, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <ui:Button DockPanel.Dock="Right"
                            Content="{Binding UpdateActionLabel}"
                            Appearance="Primary"
-                           Padding="12,5"
+                           Height="30"
+                           Padding="12,0"
                            Command="{Binding RestartToUpdateCommand}"
                            Visibility="{Binding HasUpdateAction, Converter={StaticResource BoolToVis}}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -75,9 +75,9 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 h:Motion.RevealOnVisible="True"
-                h:Motion.SlideDistance="-8"
+                h:Motion.SlideDistance="-6"
                 Visibility="{Binding ShowSetupBanner, Converter={StaticResource BoolToVis}}">
-            <Grid h:Motion.EntranceOnLoaded="True">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -94,6 +94,8 @@
                 </StackPanel>
                 <ui:Button Grid.Column="1"
                            Content="Retry"
+                           Height="30"
+                           Padding="12,0"
                            Margin="12,0,0,0"
                            VerticalAlignment="Center"
                            Command="{Binding RetrySetupCommand}"
@@ -101,7 +103,7 @@
             </Grid>
         </Border>
 
-        <!-- Shell: slim left rail + active view -->
+        <!-- Shell: slim left rail + lazy-loaded view host -->
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="62" />
@@ -118,7 +120,7 @@
                         <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="20" />
                     </RadioButton>
 
-                    <Grid h:Motion.EntranceOnLoaded="True">
+                    <Grid>
                         <RadioButton Style="{StaticResource NavRailButtonStyle}"
                                      GroupName="Nav"
                                      ToolTip="Queue"
@@ -158,19 +160,13 @@
                 </RadioButton>
             </DockPanel>
 
-            <!-- Content host -->
+            <!-- Content host (tabs are instantiated lazily in code-behind) -->
             <Grid Grid.Column="1" Margin="8,4,20,16">
-                <views:DownloadView h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
-                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Download}" />
-                <views:QueueView    h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
-                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Queue}" />
-                <views:HistoryView  h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
-                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=History}" />
-                <views:SettingsView h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
-                                    Visibility="{Binding ActiveTab, Converter={StaticResource TabVis}, ConverterParameter=Settings}" />
+                <Grid x:Name="ViewHost" h:Motion.EntranceOnLoaded="True" />
 
-                <!-- Subtle transient toast pill -->
-                <Border HorizontalAlignment="Center"
+                <!-- Subtle transient toast pill with smooth fade-in and fade-out -->
+                <Border x:Name="ToastPill"
+                        HorizontalAlignment="Center"
                         VerticalAlignment="Top"
                         Margin="0,4,0,0"
                         Padding="14,7"
@@ -179,9 +175,50 @@
                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         IsHitTestVisible="False"
-                        h:Motion.RevealOnVisible="True"
-                        h:Motion.SlideDistance="-8"
-                        Visibility="{Binding ToastMessage, Converter={StaticResource NonEmptyToVis}}">
+                        Opacity="0">
+                    <Border.RenderTransform>
+                        <TranslateTransform Y="-6" />
+                    </Border.RenderTransform>
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsToastVisible}" Value="True">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 To="1" Duration="0:0:0.16">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                 To="0" Duration="0:0:0.20">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <QuinticEase EasingMode="EaseOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 To="0" Duration="0:0:0.18">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseIn" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                 To="-6" Duration="0:0:0.18" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <TextBlock Text="{Binding ToastMessage}"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

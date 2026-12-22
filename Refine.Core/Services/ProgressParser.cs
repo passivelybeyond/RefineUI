@@ -52,37 +52,37 @@ public static partial class ProgressParser
         // Post-processing phases
         if (line.StartsWith("[Merger]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Merging audio & video…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Merging audio & video...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[ExtractAudio]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Extracting audio…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Extracting audio...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[VideoConvertor]", StringComparison.Ordinal) || line.StartsWith("[VideoRemuxer]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Processing video…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Processing video...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[EmbedThumbnail]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Embedding thumbnail…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Embedding thumbnail...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[EmbedSubtitle]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Embedding subtitles…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Embedding subtitles...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[Metadata]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Writing metadata…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Writing metadata...", IsIndeterminate = true };
             return true;
         }
         if (line.StartsWith("[SponsorBlock]", StringComparison.Ordinal) || line.StartsWith("[ModifyChapters]", StringComparison.Ordinal))
         {
-            update = new DownloadProgressUpdate { Percent = 99, Phase = "Removing sponsor segments…", IsIndeterminate = true };
+            update = new DownloadProgressUpdate { Percent = 99, Phase = "Removing sponsor segments...", IsIndeterminate = true };
             return true;
         }
 

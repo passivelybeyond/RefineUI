@@ -22,7 +22,7 @@
                 <ColumnDefinition Width="0.95*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left: Media preview card (or empty welcome state) -->
+            <!-- Left: Media preview card (or empty state) -->
             <Border Grid.Column="0"
                     CornerRadius="12"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -32,38 +32,38 @@
                 <Grid>
                     <!-- Empty state -->
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding PreviewTitle, Converter={StaticResource EmptyToVis}}">
+                                Visibility="{Binding ShowEmptyPreview, Converter={StaticResource BoolToVis}}">
                         <Image Source="pack://application:,,,/Assets/Refine.png"
-                               Width="64" Height="64" Margin="0,0,0,14"
-                               Opacity="0.9"
+                               Width="76" Height="76" Margin="0,0,0,14"
+                               Opacity="0.92"
                                RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Text="Paste any media link"
+                        <TextBlock Text="Paste a link"
                                    FontSize="17" FontWeight="SemiBold"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="YouTube, TikTok, Instagram, X, Reddit, Twitch &amp; 1,000+ sites"
+                        <TextBlock Text="YouTube, TikTok, Instagram, X, Reddit, Twitch and more"
                                    FontSize="12" Margin="0,6,0,0"
                                    TextWrapping="Wrap" TextAlignment="Center"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        <TextBlock Text="Tip: Drop a link anywhere on this window"
-                                   FontSize="11" Margin="0,14,0,0"
+                        <TextBlock Text="Or drop a link anywhere here"
+                                   FontSize="11" Margin="0,10,0,0"
                                    HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     </StackPanel>
 
-                    <!-- Fetching spinner overlay -->
+                    <!-- Fetching spinner -->
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                 Visibility="{Binding IsFetchingPreview, Converter={StaticResource BoolToVis}}">
-                        <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" Margin="0,0,0,10" />
-                        <TextBlock Text="Fetching media info…"
+                        <ui:ProgressRing IsIndeterminate="True" Width="34" Height="34" Margin="0,0,0,10" />
+                        <TextBlock Text="Loading info..."
                                    FontSize="12.5"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
                     <!-- Loaded preview -->
-                    <Grid h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="10"
-                          Visibility="{Binding PreviewTitle, Converter={StaticResource NonEmptyToVis}}">
+                    <Grid h:Motion.RevealOnVisible="True" h:Motion.SlideDistance="8"
+                          Visibility="{Binding ShowLoadedPreview, Converter={StaticResource BoolToVis}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -77,7 +77,6 @@
                                 <Image Source="{Binding PreviewThumbnailUrl}"
                                        Stretch="UniformToFill"
                                        RenderOptions.BitmapScalingMode="HighQuality" />
-                                <!-- Top-left site badge -->
                                 <Border HorizontalAlignment="Left" VerticalAlignment="Top"
                                         Margin="8" Padding="8,3" CornerRadius="6"
                                         Background="#CC0F1014"
@@ -86,7 +85,6 @@
                                                FontSize="11" FontWeight="SemiBold"
                                                Foreground="White" />
                                 </Border>
-                                <!-- Bottom-right duration / count pill -->
                                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                         Margin="8" Padding="7,2" CornerRadius="5"
                                         Background="#CC0F1014"
@@ -202,8 +200,9 @@
                                           SelectedItem="{Binding SelectedEncoder, Mode=TwoWay}"
                                           HorizontalAlignment="Stretch"
                                           Margin="0,0,0,6" />
-                                <CheckBox Content="Prefer GPU encoding (NVENC / QSV / AMF)"
-                                          IsChecked="{Binding PreferGpuEncoding}" />
+                                <CheckBox Content="Use GPU encoding when available"
+                                          IsChecked="{Binding PreferGpuEncoding}"
+                                          Visibility="{Binding SelectedEncoder.SupportsGpu, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
 
                             <CheckBox Content="Embed thumbnail"
@@ -216,32 +215,36 @@
                                       IsChecked="{Binding DownloadSubtitles}"
                                       IsEnabled="{Binding IsQualityEnabled}"
                                       Margin="0,0,0,6" />
-                            <CheckBox Content="Embed subtitles in video"
+                            <CheckBox Content="Embed in video"
                                       IsChecked="{Binding EmbedSubtitles}"
-                                      IsEnabled="{Binding DownloadSubtitles}"
+                                      Visibility="{Binding DownloadSubtitles, Converter={StaticResource BoolToVis}}"
                                       Margin="20,0,0,6" />
                             <CheckBox Content="Skip sponsors (SponsorBlock)"
                                       IsChecked="{Binding RemoveSponsorSegments}"
                                       Margin="0,0,0,12" />
 
-                            <TextBlock Text="CLIP RANGE (OPTIONAL)"
+                            <TextBlock Text="CLIP RANGE"
                                        FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,0,6"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="14" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:TextBox Grid.Column="0"
-                                            PlaceholderText="Start (00:30)"
+                                            Height="34"
+                                            VerticalContentAlignment="Center"
+                                            PlaceholderText="0:30"
                                             Text="{Binding ClipStart, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Grid.Column="1" Text="–"
+                                <TextBlock Grid.Column="1" Text="-"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                 <ui:TextBox Grid.Column="2"
-                                            PlaceholderText="End (01:45)"
+                                            Height="34"
+                                            VerticalContentAlignment="Center"
+                                            PlaceholderText="1:45"
                                             Text="{Binding ClipEnd, UpdateSourceTrigger=PropertyChanged}" />
                             </Grid>
                         </StackPanel>
@@ -259,7 +262,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 h:Motion.RevealOnVisible="True"
-                h:Motion.SlideDistance="8"
+                h:Motion.SlideDistance="6"
                 Visibility="{Binding LatestJob, Converter={StaticResource NotNullToVis}}">
             <Grid DataContext="{Binding LatestJob}">
                 <Grid.ColumnDefinitions>
@@ -284,29 +287,32 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <ui:Button Content="Cancel"
-                               Padding="10,4"
+                               Height="32"
+                               Padding="12,0"
                                Command="{Binding DataContext.CancelJobCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding Id}"
                                Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}" />
                     <ui:Button Content="Retry"
-                               Padding="10,4"
+                               Height="32"
+                               Padding="12,0"
                                Command="{Binding DataContext.RetryJobCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding Id}"
                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}" />
                     <ui:Button ToolTip="Open file"
-                               Icon="{ui:SymbolIcon Play20}"
-                               Margin="0,0,4,0"
+                               Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                               Icon="{ui:SymbolIcon Play20, FontSize=16}"
                                Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding OutputFilePath}"
                                Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
                     <ui:Button ToolTip="Show in folder"
-                               Icon="{ui:SymbolIcon FolderOpen20}"
-                               Margin="0,0,4,0"
+                               Width="34" Height="32" Padding="0" Margin="0,0,4,0"
+                               Icon="{ui:SymbolIcon FolderOpen20, FontSize=16}"
                                Command="{Binding DataContext.RevealInFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding OutputFilePath}"
                                Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
-                    <ui:Button ToolTip="Copy file to clipboard"
-                               Icon="{ui:SymbolIcon Copy20}"
+                    <ui:Button ToolTip="Copy file"
+                               Width="34" Height="32" Padding="0"
+                               Icon="{ui:SymbolIcon Copy20, FontSize=16}"
                                Command="{Binding DataContext.CopyFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding OutputFilePath}"
                                Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}" />
@@ -323,28 +329,30 @@
                        Visibility="{Binding UrlValidationMessage, Converter={StaticResource NonEmptyToVis}}" />
             <DockPanel Height="46">
                 <ui:Button DockPanel.Dock="Left"
-                           Width="46" Height="46" Margin="0,0,8,0"
-                           Icon="{ui:SymbolIcon ClipboardPaste20}"
+                           Width="46" Height="46" Padding="0" Margin="0,0,8,0"
+                           Icon="{ui:SymbolIcon ClipboardPaste24, FontSize=20}"
                            ToolTip="Paste URL"
                            Command="{Binding PasteUrlCommand}" />
                 <ui:Button DockPanel.Dock="Left"
-                           Width="46" Height="46" Margin="0,0,8,0"
-                           Icon="{ui:SymbolIcon FolderOpen20}"
-                           ToolTip="Open download folder"
+                           Width="46" Height="46" Padding="0" Margin="0,0,8,0"
+                           Icon="{ui:SymbolIcon FolderOpen24, FontSize=20}"
+                           ToolTip="Open folder"
                            Command="{Binding OpenDownloadFolderCommand}" />
 
                 <ui:Button DockPanel.Dock="Right"
                            Height="46" Padding="20,0"
+                           FontSize="14" FontWeight="SemiBold"
                            Appearance="Primary"
-                           Icon="{ui:SymbolIcon ArrowDownload20}"
+                           Icon="{ui:SymbolIcon ArrowDownload24, FontSize=19}"
                            Content="Download"
                            IsEnabled="{Binding ToolsReady}"
                            Command="{Binding StartDownloadCommand}" />
 
                 <ui:TextBox Height="46" Margin="0,0,8,0"
                             FontSize="14"
+                            ClearButtonEnabled="True"
                             VerticalContentAlignment="Center"
-                            PlaceholderText="Paste a URL (YouTube, TikTok, Instagram, X, Reddit, Twitch…)"
+                            PlaceholderText="Paste a URL..."
                             Text="{Binding UrlText, UpdateSourceTrigger=PropertyChanged}"
                             KeyDown="OnUrlKeyDown" />
             </DockPanel>

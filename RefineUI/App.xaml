@@ -63,10 +63,10 @@
                                             <Storyboard>
                                                 <DoubleAnimation Storyboard.TargetName="Pill"
                                                                  Storyboard.TargetProperty="Opacity"
-                                                                 To="1" Duration="0:0:0.16" />
+                                                                 To="1" Duration="0:0:0.14" />
                                                 <DoubleAnimation Storyboard.TargetName="Pill"
                                                                  Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                 To="1" Duration="0:0:0.22">
+                                                                 To="1" Duration="0:0:0.18">
                                                     <DoubleAnimation.EasingFunction>
                                                         <QuinticEase EasingMode="EaseOut" />
                                                     </DoubleAnimation.EasingFunction>
@@ -79,10 +79,10 @@
                                             <Storyboard>
                                                 <DoubleAnimation Storyboard.TargetName="Pill"
                                                                  Storyboard.TargetProperty="Opacity"
-                                                                 To="0" Duration="0:0:0.12" />
+                                                                 To="0" Duration="0:0:0.1" />
                                                 <DoubleAnimation Storyboard.TargetName="Pill"
                                                                  Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                                 To="0.25" Duration="0:0:0.14" />
+                                                                 To="0.25" Duration="0:0:0.12" />
                                             </Storyboard>
                                         </BeginStoryboard>
                                     </Trigger.ExitActions>

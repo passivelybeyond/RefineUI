@@ -15,7 +15,7 @@ public sealed class ToolManager
     private readonly RefinePaths _paths;
     private readonly SettingsService _settings;
     private readonly ILogger<ToolManager>? _logger;
-    private readonly HttpClient _http;
+    private readonly Lazy<HttpClient> _http;
     private readonly SemaphoreSlim _opLock = new(1, 1);
 
     public ToolManager(
@@ -27,7 +27,9 @@ public sealed class ToolManager
         _paths = paths;
         _settings = settings;
         _logger = logger;
-        _http = httpClient ?? CreateDefaultHttpClient();
+        _http = httpClient is not null
+            ? new Lazy<HttpClient>(() => httpClient)
+            : new Lazy<HttpClient>(CreateDefaultHttpClient);
     }
 
     private static HttpClient CreateDefaultHttpClient()
@@ -54,43 +56,54 @@ public sealed class ToolManager
 
     public async Task<IReadOnlyList<ToolStatus>> GetStatusesAsync(CancellationToken ct = default)
     {
-        var ytVersion = File.Exists(_paths.YtDlpPath)
-            ? await RunVersionCommandAsync(_paths.YtDlpPath, "--version", ct).ConfigureAwait(false)
-            : null;
-        var ffVersion = File.Exists(_paths.FfmpegPath)
-            ? ParseFirstLine(await RunVersionCommandAsync(_paths.FfmpegPath, "-version", ct).ConfigureAwait(false))
-            : null;
-        var denoVersion = File.Exists(_paths.DenoPath)
-            ? ParseFirstLine(await RunVersionCommandAsync(_paths.DenoPath, "--version", ct).ConfigureAwait(false))
-            : null;
+        var ytExists = File.Exists(_paths.YtDlpPath);
+        var ffExists = File.Exists(_paths.FfmpegPath);
+        var fpExists = File.Exists(_paths.FfprobePath);
+        var denoExists = File.Exists(_paths.DenoPath);
+
+        var ytTask = ytExists
+            ? RunVersionCommandAsync(_paths.YtDlpPath, "--version", ct)
+            : Task.FromResult<string?>(null);
+        var ffTask = ffExists
+            ? RunVersionCommandAsync(_paths.FfmpegPath, "-version", ct)
+            : Task.FromResult<string?>(null);
+        var denoTask = denoExists
+            ? RunVersionCommandAsync(_paths.DenoPath, "--version", ct)
+            : Task.FromResult<string?>(null);
+
+        await Task.WhenAll(ytTask, ffTask, denoTask).ConfigureAwait(false);
+
+        var ytVersion = ytTask.Result?.Trim();
+        var ffVersion = FormatFfmpegVersion(ffTask.Result);
+        var denoVersion = FormatDenoVersion(denoTask.Result);
 
         return
         [
             new ToolStatus(
                 ToolKind.YtDlp,
                 "yt-dlp",
-                File.Exists(_paths.YtDlpPath),
+                ytExists,
                 ytVersion,
                 _paths.YtDlpPath,
                 Required: true,
-                File.Exists(_paths.YtDlpPath) ? "Installed" : "Not installed",
+                ytExists ? "Installed" : "Not installed",
                 CanRollback: File.Exists(_paths.YtDlpBackupPath)),
             new ToolStatus(
                 ToolKind.Ffmpeg,
                 "FFmpeg",
-                File.Exists(_paths.FfmpegPath) && File.Exists(_paths.FfprobePath),
+                ffExists && fpExists,
                 ffVersion,
                 _paths.FfmpegPath,
                 Required: true,
-                File.Exists(_paths.FfmpegPath) && File.Exists(_paths.FfprobePath) ? "Installed" : "Not installed"),
+                ffExists && fpExists ? "Installed" : "Not installed"),
             new ToolStatus(
                 ToolKind.Deno,
                 "Deno (YouTube JS)",
-                File.Exists(_paths.DenoPath),
+                denoExists,
                 denoVersion,
                 _paths.DenoPath,
                 Required: false,
-                File.Exists(_paths.DenoPath) ? "Installed" : "Recommended for full YouTube quality"),
+                denoExists ? "Installed" : "Recommended for full YouTube quality"),
         ];
     }
 
@@ -237,7 +250,7 @@ public sealed class ToolManager
         var tmpExe = _paths.YtDlpPath + ".download.tmp";
         try
         {
-            progress?.Report(new(ToolKind.YtDlp, "yt-dlp", "Fetching latest release…"));
+            progress?.Report(new(ToolKind.YtDlp, "yt-dlp", "Fetching latest release..."));
             var repo = GetYtDlpRepo();
             var release = await FetchLatestReleaseAsync(repo, ct).ConfigureAwait(false);
             if (release is null)
@@ -257,7 +270,7 @@ public sealed class ToolManager
             string? expectedSha = null;
             if (sumsAsset is not null)
             {
-                var sumsText = await _http.GetStringAsync(sumsAsset.DownloadUrl, ct).ConfigureAwait(false);
+                var sumsText = await _http.Value.GetStringAsync(sumsAsset.DownloadUrl, ct).ConfigureAwait(false);
                 expectedSha = ParseSha256Sums(sumsText, "yt-dlp.exe");
             }
 
@@ -270,7 +283,7 @@ public sealed class ToolManager
             await DownloadFileAsync(exeAsset.DownloadUrl, tmpExe, ToolKind.YtDlp, "yt-dlp", progress, ct)
                 .ConfigureAwait(false);
 
-            progress?.Report(new(ToolKind.YtDlp, "yt-dlp", "Verifying checksum…"));
+            progress?.Report(new(ToolKind.YtDlp, "yt-dlp", "Verifying checksum..."));
             var actualSha = await ComputeSha256Async(tmpExe, ct).ConfigureAwait(false);
             if (!actualSha.Equals(expectedSha, StringComparison.OrdinalIgnoreCase))
             {
@@ -312,7 +325,7 @@ public sealed class ToolManager
         var extractDir = Path.Combine(_paths.ToolsDir, $"ffmpeg_extract_{Guid.NewGuid():N}");
         try
         {
-            progress?.Report(new(ToolKind.Ffmpeg, "FFmpeg", "Fetching latest release…"));
+            progress?.Report(new(ToolKind.Ffmpeg, "FFmpeg", "Fetching latest release..."));
             var release = await FetchLatestReleaseAsync("GyanD/codexffmpeg", ct).ConfigureAwait(false);
             var asset = release?.FindContains("essentials_build.zip");
             if (asset is null)
@@ -324,7 +337,7 @@ public sealed class ToolManager
             await DownloadFileAsync(asset.DownloadUrl, tmpZip, ToolKind.Ffmpeg, "FFmpeg", progress, ct)
                 .ConfigureAwait(false);
 
-            progress?.Report(new(ToolKind.Ffmpeg, "FFmpeg", "Extracting…"));
+            progress?.Report(new(ToolKind.Ffmpeg, "FFmpeg", "Extracting..."));
             ExtractZipSafely(tmpZip, extractDir);
 
             var foundFfmpeg = Directory.EnumerateFiles(extractDir, "ffmpeg.exe", SearchOption.AllDirectories).FirstOrDefault();
@@ -373,7 +386,7 @@ public sealed class ToolManager
         var extractDir = Path.Combine(_paths.ToolsDir, $"deno_extract_{Guid.NewGuid():N}");
         try
         {
-            progress?.Report(new(ToolKind.Deno, "Deno", "Fetching latest release…"));
+            progress?.Report(new(ToolKind.Deno, "Deno", "Fetching latest release..."));
             var release = await FetchLatestReleaseAsync("denoland/deno", ct).ConfigureAwait(false);
             var asset = release?.FindExact("deno-x86_64-pc-windows-msvc.zip");
             if (asset is null)
@@ -390,8 +403,8 @@ public sealed class ToolManager
 
             if (shaAsset is not null)
             {
-                progress?.Report(new(ToolKind.Deno, "Deno", "Verifying checksum…"));
-                var shaText = await _http.GetStringAsync(shaAsset.DownloadUrl, ct).ConfigureAwait(false);
+                progress?.Report(new(ToolKind.Deno, "Deno", "Verifying checksum..."));
+                var shaText = await _http.Value.GetStringAsync(shaAsset.DownloadUrl, ct).ConfigureAwait(false);
                 var expected = ParseSha256Sums(shaText, "deno-x86_64-pc-windows-msvc.zip") ?? ExtractFirstHexHash(shaText);
                 if (!string.IsNullOrEmpty(expected))
                 {
@@ -404,7 +417,7 @@ public sealed class ToolManager
                 }
             }
 
-            progress?.Report(new(ToolKind.Deno, "Deno", "Extracting…"));
+            progress?.Report(new(ToolKind.Deno, "Deno", "Extracting..."));
             ExtractZipSafely(tmpZip, extractDir);
 
             var foundDeno = Directory.EnumerateFiles(extractDir, "deno.exe", SearchOption.AllDirectories).FirstOrDefault();
@@ -443,7 +456,7 @@ public sealed class ToolManager
 
     private async Task<GitHubRelease?> FetchLatestReleaseAsync(string repo, CancellationToken ct)
     {
-        using var response = await _http.GetAsync($"https://api.github.com/repos/{repo}/releases/latest", ct)
+        using var response = await _http.Value.GetAsync($"https://api.github.com/repos/{repo}/releases/latest", ct)
             .ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.Forbidden || response.StatusCode == HttpStatusCode.TooManyRequests)
@@ -478,7 +491,7 @@ public sealed class ToolManager
         IProgress<ToolSetupProgress>? progress,
         CancellationToken ct)
     {
-        using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct)
+        using var response = await _http.Value.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
@@ -500,7 +513,7 @@ public sealed class ToolManager
                 if (pct != lastPct)
                 {
                     lastPct = pct;
-                    progress?.Report(new(kind, displayName, $"Downloading… {pct}%", pct));
+                    progress?.Report(new(kind, displayName, $"Downloading... {pct}%", pct));
                 }
             }
         }
@@ -603,6 +616,46 @@ public sealed class ToolManager
         {
             return null;
         }
+    }
+
+    public static string? FormatFfmpegVersion(string? raw)
+    {
+        var line = ParseFirstLine(raw);
+        if (string.IsNullOrWhiteSpace(line))
+            return null;
+
+        const string prefix = "ffmpeg version ";
+        var value = line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? line[prefix.Length..].Trim()
+            : line;
+
+        var spaceIdx = value.IndexOf(' ');
+        if (spaceIdx > 0)
+            value = value[..spaceIdx];
+
+        var buildIdx = value.IndexOf("_build", StringComparison.OrdinalIgnoreCase);
+        if (buildIdx > 0)
+            value = value[..buildIdx];
+
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    public static string? FormatDenoVersion(string? raw)
+    {
+        var line = ParseFirstLine(raw);
+        if (string.IsNullOrWhiteSpace(line))
+            return null;
+
+        const string prefix = "deno ";
+        var value = line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? line[prefix.Length..].Trim()
+            : line;
+
+        var spaceIdx = value.IndexOf(' ');
+        if (spaceIdx > 0)
+            value = value[..spaceIdx];
+
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private static string? ParseFirstLine(string? value)

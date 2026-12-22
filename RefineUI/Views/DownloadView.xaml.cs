@@ -12,6 +12,12 @@ public partial class DownloadView : UserControl
         InitializeComponent();
     }
 
+    public void FocusUrlBox()
+    {
+        UrlTextBox.Focus();
+        UrlTextBox.CaretIndex = UrlTextBox.Text?.Length ?? 0;
+    }
+
     private void OnUrlKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && DataContext is MainViewModel vm)

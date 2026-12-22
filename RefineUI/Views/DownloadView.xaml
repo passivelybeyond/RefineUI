@@ -234,7 +234,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:TextBox Grid.Column="0"
-                                            Height="34"
+                                            Height="36"
                                             VerticalContentAlignment="Center"
                                             PlaceholderText="0:30"
                                             Text="{Binding ClipStart, UpdateSourceTrigger=PropertyChanged}" />
@@ -242,7 +242,7 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                 <ui:TextBox Grid.Column="2"
-                                            Height="34"
+                                            Height="36"
                                             VerticalContentAlignment="Center"
                                             PlaceholderText="1:45"
                                             Text="{Binding ClipEnd, UpdateSourceTrigger=PropertyChanged}" />
@@ -348,7 +348,8 @@
                            IsEnabled="{Binding ToolsReady}"
                            Command="{Binding StartDownloadCommand}" />
 
-                <ui:TextBox Height="46" Margin="0,0,8,0"
+                <ui:TextBox x:Name="UrlTextBox"
+                            Height="46" Margin="0,0,8,0"
                             FontSize="14"
                             ClearButtonEnabled="True"
                             VerticalContentAlignment="Center"

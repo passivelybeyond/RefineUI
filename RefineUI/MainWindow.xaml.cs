@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using RefineUI.Helpers;
 using RefineUI.ViewModels;
@@ -79,6 +81,41 @@ public partial class MainWindow : FluentWindow
         }
 
         _currentTab = tabName;
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && _vm is not null)
+        {
+            switch (e.Key)
+            {
+                case Key.D1:
+                    _vm.ActiveTab = "Download";
+                    e.Handled = true;
+                    return;
+                case Key.D2:
+                    _vm.ActiveTab = "Queue";
+                    e.Handled = true;
+                    return;
+                case Key.D3:
+                    _vm.ActiveTab = "History";
+                    e.Handled = true;
+                    return;
+                case Key.D4:
+                    _vm.ActiveTab = "Settings";
+                    e.Handled = true;
+                    return;
+                case Key.V when Keyboard.FocusedElement is not TextBoxBase:
+                    _vm.ActiveTab = "Download";
+                    _vm.PasteUrlCommand.Execute(null);
+                    if (_views.TryGetValue("Download", out var v) && v is DownloadView dv)
+                        dv.FocusUrlBox();
+                    e.Handled = true;
+                    return;
+            }
+        }
+
+        base.OnPreviewKeyDown(e);
     }
 
     protected override void OnSourceInitialized(EventArgs e)

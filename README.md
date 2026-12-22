@@ -27,6 +27,7 @@ On first launch, Refine downloads and verifies `yt-dlp`, `FFmpeg`/`ffprobe`, and
 - Audio formats: `MP3`, `M4A`, `FLAC`, `WAV`, `Opus`.
 - Optional FFmpeg re-encoding under **Extras & Clip**: `H.264`, `H.265 / HEVC`, `AV1`, `DNxHR HQ (MOV)`, and `ProRes 422 (MOV)`, with optional GPU encoding (`NVENC`, `QSV`, `AMF`) and CPU fallback.
 - Queue (1-4 concurrent downloads), cancel/retry, and playlist item picker.
+- Keyboard shortcuts (`Ctrl+V` quick paste, `Ctrl+1-4` switch tabs) and Windows taskbar progress.
 - Searchable history with open, show in folder, copy, and reload.
 - Optional extras: thumbnails, metadata/chapters, English subtitles, SponsorBlock skip, clip range, and cookies (`cookies.txt` or Firefox).
 - System / Dark / Light themes, optional tray mode, and notifications.

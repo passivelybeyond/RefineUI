@@ -11,7 +11,7 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,14">
             <ui:Button DockPanel.Dock="Right"
                        Content="Clear finished"
-                       Height="34"
+                       Height="36"
                        Padding="14,0"
                        VerticalAlignment="Center"
                        Command="{Binding ClearFinishedJobsCommand}" />

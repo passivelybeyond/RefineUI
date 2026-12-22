@@ -74,6 +74,35 @@ public sealed partial class HistoryEntryItem : ObservableObject
     public string TimestampText => Entry.CompletedAtUtc.ToLocalTime().ToString("g");
     public bool HasFile => !string.IsNullOrWhiteSpace(Entry.OutputFilePath) && File.Exists(Entry.OutputFilePath);
 
+    public string DetailsText
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(SiteName))
+                parts.Add(SiteName);
+            if (!string.IsNullOrWhiteSpace(FormatLabel))
+                parts.Add(FormatLabel);
+            if (FileSizeBytes is > 0 and var bytes)
+                parts.Add(FormatBytes(bytes));
+            parts.Add(TimestampText);
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double size = bytes;
+        var idx = 0;
+        while (size >= 1024 && idx < units.Length - 1)
+        {
+            size /= 1024;
+            idx++;
+        }
+        return $"{size:0.#} {units[idx]}";
+    }
+
     public HistoryEntryItem(HistoryEntry entry) => Entry = entry;
 }
 

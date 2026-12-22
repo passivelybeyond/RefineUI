@@ -14,6 +14,11 @@
     ExtendsContentIntoTitleBar="True"
     WindowBackdropType="Mica">
 
+    <ui:FluentWindow.TaskbarItemInfo>
+        <TaskbarItemInfo ProgressState="{Binding TaskbarProgressState}"
+                         ProgressValue="{Binding TaskbarProgressValue}" />
+    </ui:FluentWindow.TaskbarItemInfo>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -25,7 +30,7 @@
         <!-- Title bar -->
         <ui:TitleBar Grid.Row="0" Title="Refine">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/Refine.png" Width="22" Height="22" />
+                <ui:ImageIcon Source="pack://application:,,,/Assets/Refine.png" Width="16" Height="16" />
             </ui:TitleBar.Icon>
             <ui:TitleBar.TrailingContent>
                 <TextBlock Text="{Binding AppVersionText}"
@@ -115,7 +120,7 @@
                 <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
                     <RadioButton Style="{StaticResource NavRailButtonStyle}"
                                  GroupName="Nav"
-                                 ToolTip="Download"
+                                 ToolTip="Download (Ctrl+1)"
                                  IsChecked="{Binding ActiveTab, Converter={StaticResource TabBool}, ConverterParameter=Download, Mode=TwoWay}">
                         <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="20" />
                     </RadioButton>
@@ -123,7 +128,7 @@
                     <Grid>
                         <RadioButton Style="{StaticResource NavRailButtonStyle}"
                                      GroupName="Nav"
-                                     ToolTip="Queue"
+                                     ToolTip="Queue (Ctrl+2)"
                                      IsChecked="{Binding ActiveTab, Converter={StaticResource TabBool}, ConverterParameter=Queue, Mode=TwoWay}">
                             <ui:SymbolIcon Symbol="AppsList24" FontSize="20" />
                         </RadioButton>
@@ -143,7 +148,7 @@
 
                     <RadioButton Style="{StaticResource NavRailButtonStyle}"
                                  GroupName="Nav"
-                                 ToolTip="History"
+                                 ToolTip="History (Ctrl+3)"
                                  IsChecked="{Binding ActiveTab, Converter={StaticResource TabBool}, ConverterParameter=History, Mode=TwoWay}">
                         <ui:SymbolIcon Symbol="History24" FontSize="20" />
                     </RadioButton>
@@ -154,7 +159,7 @@
                              GroupName="Nav"
                              Margin="0"
                              HorizontalAlignment="Center"
-                             ToolTip="Settings"
+                             ToolTip="Settings (Ctrl+4)"
                              IsChecked="{Binding ActiveTab, Converter={StaticResource TabBool}, ConverterParameter=Settings, Mode=TwoWay}">
                     <ui:SymbolIcon Symbol="Settings24" FontSize="20" />
                 </RadioButton>

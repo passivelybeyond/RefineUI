@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -49,9 +50,11 @@ public sealed partial class MainViewModel : ObservableObject
     public string AppVersionText => $"v{UpdateService.GetCurrentVersionString()}";
     public string LogsDirectory => _paths.LogsDir;
 
-    // Navigation
+    // Navigation & taskbar progress
     [ObservableProperty] private string _activeTab = "Download";
     [ObservableProperty] private int _activeDownloadCount;
+    [ObservableProperty] private TaskbarItemProgressState _taskbarProgressState = TaskbarItemProgressState.None;
+    [ObservableProperty] private double _taskbarProgressValue;
 
     // Setup / tools banner
     [ObservableProperty] private bool _toolsReady;
@@ -70,6 +73,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string? _portableReleaseUrl;
     [ObservableProperty] private string _appUpdateStatusText = "Not checked yet.";
     [ObservableProperty] private bool _isCheckingAppUpdate;
+    [ObservableProperty] private bool _isPortableBuild;
 
     // Download view state
     [ObservableProperty] private string _urlText = string.Empty;
@@ -193,6 +197,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (string.Equals(value, "Settings", StringComparison.OrdinalIgnoreCase) && !_toolStatusesLoaded)
         {
             _toolStatusesLoaded = true;
+            IsPortableBuild = !_updateService.IsInstalledViaVelopack;
             _ = RefreshToolStatusesAsync();
         }
     }
@@ -247,6 +252,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
+            var isPortable = !_updateService.IsInstalledViaVelopack;
+            RunOnUi(() => IsPortableBuild = isPortable);
             var appResult = await _updateService.CheckAndDownloadAsync(force: false);
             RunOnUi(() => AppUpdateStatusText = appResult);
         }
@@ -617,6 +624,9 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenReleasesPage() => ShellService.OpenUrl(UpdateService.ReleasesPageUrl);
+
+    [RelayCommand]
     private void RestartToUpdate()
     {
         if (IsUpdateReady)
@@ -779,7 +789,28 @@ public sealed partial class MainViewModel : ObservableObject
             LatestJob = existing;
 
         ActiveDownloadCount = QueueItems.Count(j => j.IsActive);
+        UpdateTaskbarProgress();
     });
+
+    private void UpdateTaskbarProgress()
+    {
+        var active = QueueItems.Where(j => j.IsActive).ToList();
+        if (active.Count == 0)
+        {
+            TaskbarProgressState = TaskbarItemProgressState.None;
+            TaskbarProgressValue = 0;
+        }
+        else if (active.All(j => j.IsIndeterminate))
+        {
+            TaskbarProgressState = TaskbarItemProgressState.Indeterminate;
+            TaskbarProgressValue = 0;
+        }
+        else
+        {
+            TaskbarProgressState = TaskbarItemProgressState.Normal;
+            TaskbarProgressValue = Math.Clamp(active.Average(j => j.Percent) / 100.0, 0.0, 1.0);
+        }
+    }
 
     private void OnJobFinished(DownloadJobSnapshot snap) => RunOnUi(() =>
     {

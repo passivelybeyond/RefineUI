@@ -11,14 +11,14 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,14">
             <ui:Button DockPanel.Dock="Right"
                        Content="Clear"
-                       Height="34"
+                       Height="36"
                        Padding="14,0"
                        Margin="8,0,0,0"
                        VerticalAlignment="Center"
                        Command="{Binding ClearHistoryCommand}" />
             <ui:TextBox DockPanel.Dock="Right"
                         Width="220"
-                        Height="34"
+                        Height="36"
                         VerticalAlignment="Center"
                         VerticalContentAlignment="Center"
                         Icon="{ui:SymbolIcon Search20}"
@@ -62,19 +62,8 @@
                                                        Foreground="{Binding State, Converter={StaticResource StateBrush}}" />
                                             <TextBlock Text=" · " FontSize="11.5"
                                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                            <TextBlock Text="{Binding SiteName}" FontSize="11.5"
+                                            <TextBlock Text="{Binding DetailsText}" FontSize="11.5"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                            <TextBlock Text=" · " FontSize="11.5"
-                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                            <TextBlock Text="{Binding FormatLabel}" FontSize="11.5"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                            <TextBlock Text="{Binding FileSizeBytes, Converter={StaticResource BytesToHuman}}"
-                                                       FontSize="11.5" Margin="6,0,0,0"
-                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                            <TextBlock Text=" · " FontSize="11.5"
-                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                            <TextBlock Text="{Binding TimestampText}" FontSize="11.5"
-                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                         </StackPanel>
                                     </StackPanel>
 

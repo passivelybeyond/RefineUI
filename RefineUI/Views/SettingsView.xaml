@@ -25,12 +25,12 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <ui:TextBox Grid.Column="0" IsReadOnly="True"
-                                    Height="34"
+                                    Height="36"
                                     VerticalAlignment="Center"
                                     VerticalContentAlignment="Center"
                                     Text="{Binding DownloadFolder, Mode=OneWay}" />
                         <ui:Button Grid.Column="2" Content="Browse"
-                                   Height="34" Padding="14,0"
+                                   Height="36" Padding="14,0"
                                    VerticalAlignment="Center"
                                    Command="{Binding BrowseDownloadFolderCommand}" />
                     </Grid>
@@ -44,19 +44,18 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ComboBox Grid.Column="0"
-                                  Height="34"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding FilenamePresets}"
                                   SelectedItem="{Binding SelectedFilenamePreset, Mode=TwoWay}" />
                         <ui:TextBox Grid.Column="2"
-                                    Height="34"
+                                    Height="36"
                                     VerticalAlignment="Center"
                                     VerticalContentAlignment="Center"
                                     Text="{Binding FilenameTemplate, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
 
                     <DockPanel>
-                        <ComboBox DockPanel.Dock="Right" Width="84" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="84"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding ConcurrencyOptions}"
                                   SelectedItem="{Binding MaxConcurrentDownloads, Mode=TwoWay}" />
@@ -76,7 +75,7 @@
                     BorderThickness="1">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding FormatOptions}"
                                   SelectedItem="{Binding DefaultFormat, Mode=TwoWay}" />
@@ -84,7 +83,7 @@
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding QualityOptions}"
                                   SelectedItem="{Binding DefaultQuality, Mode=TwoWay}" />
@@ -92,7 +91,7 @@
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding EncoderOptions}"
                                   SelectedItem="{Binding DefaultEncoder, Mode=TwoWay}" />
@@ -104,7 +103,7 @@
                                      Visibility="{Binding DefaultEncoder.SupportsGpu, Converter={StaticResource BoolToVis}}"
                                      Margin="0,0,0,12" />
                     <DockPanel Margin="0,0,0,12">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding ThemeOptions}"
                                   SelectedItem="{Binding SelectedTheme, Mode=TwoWay}" />
@@ -136,7 +135,7 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,12">
                         <ui:Button DockPanel.Dock="Right" Content="Check for updates"
-                                   Height="34" Padding="14,0"
+                                   Height="36" Padding="14,0"
                                    VerticalAlignment="Center"
                                    IsEnabled="{Binding IsCheckingAppUpdate, Converter={StaticResource InverseBool}}"
                                    Command="{Binding CheckAppUpdateCommand}" />
@@ -150,6 +149,21 @@
                         </StackPanel>
                     </DockPanel>
 
+                    <Border Padding="12,8" Margin="0,0,0,12" CornerRadius="6"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                            Visibility="{Binding IsPortableBuild, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Get installer"
+                                       Height="30" Padding="12,0"
+                                       VerticalAlignment="Center"
+                                       Command="{Binding OpenReleasesPageCommand}" />
+                            <TextBlock Text="Portable builds update manually. Install RefineSetup.exe for automatic updates."
+                                       FontSize="11.5" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="0,0,12,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </DockPanel>
+                    </Border>
+
                     <ui:ToggleSwitch Content="Check for app updates automatically"
                                      IsChecked="{Binding AutoCheckUpdates, Mode=TwoWay}"
                                      Margin="0,0,0,8" />
@@ -158,7 +172,7 @@
                                      Margin="0,0,0,12" />
 
                     <DockPanel Margin="0,0,0,12">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding ChannelOptions}"
                                   SelectedItem="{Binding SelectedYtDlpChannel, Mode=TwoWay}" />
@@ -216,7 +230,7 @@
                     BorderThickness="1">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,8">
-                        <ComboBox DockPanel.Dock="Right" Width="220" Height="34"
+                        <ComboBox DockPanel.Dock="Right" Width="220"
                                   VerticalAlignment="Center"
                                   ItemsSource="{Binding CookiesModeOptions}"
                                   SelectedItem="{Binding SelectedCookiesMode, Mode=TwoWay}" />
@@ -233,13 +247,13 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <ui:TextBox Grid.Column="0" IsReadOnly="True"
-                                    Height="34"
+                                    Height="36"
                                     VerticalAlignment="Center"
                                     VerticalContentAlignment="Center"
                                     PlaceholderText="Path to cookies.txt"
                                     Text="{Binding CookiesFilePath, Mode=OneWay}" />
                         <ui:Button Grid.Column="2" Content="Browse"
-                                   Height="34" Padding="14,0"
+                                   Height="36" Padding="14,0"
                                    VerticalAlignment="Center"
                                    Command="{Binding BrowseCookiesFileCommand}" />
                     </Grid>
